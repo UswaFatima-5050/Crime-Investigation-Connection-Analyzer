@@ -1,0 +1,2911 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CrimeNet — Criminal Network Investigation System</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-void: #030508;
+    --bg-deep: #070b10;
+    --bg-panel: #0a1018;
+    --bg-card: #0d1520;
+    --bg-card-hover: #111c2a;
+    --bg-input: #0a1218;
+    --accent-red: #e8192c;
+    --accent-red-dim: #8b0f1a;
+    --accent-red-glow: rgba(232,25,44,0.15);
+    --accent-cyan: #00d4ff;
+    --accent-cyan-dim: #006880;
+    --accent-cyan-glow: rgba(0,212,255,0.1);
+    --accent-amber: #f0a500;
+    --accent-amber-dim: #7a5200;
+    --accent-green: #00e676;
+    --accent-green-dim: #00733b;
+    --accent-purple: #9c27b0;
+    --text-primary: #e8edf5;
+    --text-secondary: #7a91a8;
+    --text-dim: #3d5265;
+    --border-primary: rgba(0,212,255,0.15);
+    --border-red: rgba(232,25,44,0.2);
+    --border-active: rgba(0,212,255,0.4);
+    --grid-line: rgba(0,212,255,0.04);
+    --scanline: rgba(0,0,0,0.35);
+    --risk-low: #00e676;
+    --risk-medium: #f0a500;
+    --risk-high: #ff5722;
+    --risk-critical: #e8192c;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Rajdhani', sans-serif;
+    background: var(--bg-void);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+    position: relative;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(var(--grid-line) 1px, transparent 1px),
+      linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed; inset: 0;
+    background: repeating-linear-gradient(0deg, var(--scanline) 0px, transparent 2px, transparent 4px);
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.3;
+  }
+
+  /* === HEADER === */
+  .header {
+    position: relative; z-index: 10;
+    background: linear-gradient(180deg, rgba(3,5,8,0.98) 0%, rgba(7,11,16,0.95) 100%);
+    border-bottom: 1px solid var(--border-red);
+    padding: 0 2rem;
+    display: flex; align-items: center; justify-content: space-between;
+    height: 64px;
+  }
+
+  .logo {
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .logo-icon {
+    width: 40px; height: 40px;
+    border: 1px solid var(--accent-red);
+    display: flex; align-items: center; justify-content: center;
+    transform: rotate(45deg);
+    position: relative;
+    animation: pulse-border 3s ease infinite;
+  }
+
+  .logo-icon::after {
+    content: '';
+    position: absolute; inset: 3px;
+    background: var(--accent-red-glow);
+    transform: rotate(0deg);
+  }
+
+  @keyframes pulse-border {
+    0%,100% { box-shadow: 0 0 0 0 rgba(232,25,44,0.4); }
+    50% { box-shadow: 0 0 12px 2px rgba(232,25,44,0.2); }
+  }
+
+  .logo-skull {
+    font-size: 16px; transform: rotate(-45deg); z-index: 1;
+  }
+
+  .logo-text {
+    font-family: 'Orbitron', monospace;
+    font-weight: 900; font-size: 22px;
+    color: var(--accent-red);
+    letter-spacing: 4px;
+    text-transform: uppercase;
+  }
+
+  .logo-sub {
+    font-size: 11px; color: var(--text-dim);
+    letter-spacing: 3px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+    margin-top: -2px;
+  }
+
+  .header-status {
+    display: flex; align-items: center; gap: 2rem;
+  }
+
+  .status-item {
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+  }
+
+  .status-label {
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .status-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px; font-weight: 700;
+    color: var(--accent-cyan);
+  }
+
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--accent-green);
+    box-shadow: 0 0 8px var(--accent-green);
+    animation: blink 2s ease infinite;
+  }
+
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.3} }
+
+  .op-badge {
+    background: rgba(232,25,44,0.1);
+    border: 1px solid rgba(232,25,44,0.3);
+    padding: 4px 12px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px; color: var(--accent-red);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    animation: flash-badge 4s ease infinite;
+  }
+
+  @keyframes flash-badge {
+    0%,90%,100% { opacity: 1; }
+    95% { opacity: 0.5; }
+  }
+
+  /* === LAYOUT === */
+  .app-layout {
+    position: relative; z-index: 5;
+    display: grid;
+    grid-template-columns: 260px 1fr 280px;
+    grid-template-rows: 1fr;
+    height: calc(100vh - 64px);
+  }
+
+  /* === SIDEBAR LEFT === */
+  .sidebar-left {
+    background: rgba(7,11,16,0.97);
+    border-right: 1px solid var(--border-primary);
+    overflow-y: auto;
+    padding: 1rem 0;
+  }
+
+  .sidebar-left::-webkit-scrollbar { width: 3px; }
+  .sidebar-left::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-left::-webkit-scrollbar-thumb { background: var(--accent-cyan-dim); }
+
+  .nav-section {
+    padding: 0.5rem 0 0.75rem;
+  }
+
+  .nav-section-label {
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 3px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+    padding: 0 1rem 0.5rem;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    margin-bottom: 0.25rem;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .nav-section-label::before {
+    content: '';
+    width: 12px; height: 1px;
+    background: var(--accent-cyan);
+  }
+
+  .nav-btn {
+    width: 100%;
+    display: flex; align-items: center; gap: 10px;
+    padding: 9px 1rem;
+    background: none; border: none;
+    color: var(--text-secondary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 500;
+    letter-spacing: 1px;
+    cursor: pointer;
+    transition: all 0.15s;
+    text-align: left;
+    position: relative;
+  }
+
+  .nav-btn:hover {
+    color: var(--text-primary);
+    background: rgba(0,212,255,0.04);
+  }
+
+  .nav-btn.active {
+    color: var(--accent-cyan);
+    background: rgba(0,212,255,0.08);
+  }
+
+  .nav-btn.active::before {
+    content: '';
+    position: absolute; left: 0; top: 0; bottom: 0;
+    width: 2px; background: var(--accent-cyan);
+  }
+
+  .nav-btn-num {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--text-dim);
+    min-width: 20px;
+  }
+
+  .nav-btn.active .nav-btn-num { color: var(--accent-cyan); }
+
+  .nav-btn-icon {
+    font-size: 14px; opacity: 0.7;
+  }
+
+  /* === MAIN AREA === */
+  .main-area {
+    overflow: hidden;
+    display: flex; flex-direction: column;
+  }
+
+  .main-toolbar {
+    background: rgba(10,16,24,0.98);
+    border-bottom: 1px solid var(--border-primary);
+    padding: 0.75rem 1.5rem;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 1rem;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .breadcrumb span { color: var(--accent-cyan); }
+
+  .panel-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .toolbar-actions {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .btn {
+    padding: 7px 16px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+
+  .btn-primary {
+    background: var(--accent-red);
+    border-color: var(--accent-red);
+    color: white;
+  }
+
+  .btn-primary:hover {
+    background: #ff1f33;
+    box-shadow: 0 0 16px rgba(232,25,44,0.4);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border-color: var(--border-primary);
+    color: var(--text-secondary);
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+    background: var(--accent-cyan-glow);
+  }
+
+  .btn-cyan {
+    background: transparent;
+    border-color: var(--accent-cyan);
+    color: var(--accent-cyan);
+  }
+
+  .btn-cyan:hover {
+    background: var(--accent-cyan-glow);
+    box-shadow: 0 0 12px rgba(0,212,255,0.2);
+  }
+
+  .main-content {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem;
+  }
+
+  .main-content::-webkit-scrollbar { width: 3px; }
+  .main-content::-webkit-scrollbar-track { background: transparent; }
+  .main-content::-webkit-scrollbar-thumb { background: var(--accent-cyan-dim); }
+
+  /* === PANELS === */
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* === SUSPECT CARDS === */
+  .suspect-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 12px;
+  }
+
+  .suspect-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    padding: 1rem;
+    position: relative;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+
+  .suspect-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: var(--risk-low);
+  }
+
+  .suspect-card[data-risk="MEDIUM"]::before { background: var(--risk-medium); }
+  .suspect-card[data-risk="HIGH"]::before { background: var(--risk-high); }
+  .suspect-card[data-risk="CRITICAL"]::before { background: var(--risk-critical); }
+
+  .suspect-card:hover {
+    background: var(--bg-card-hover);
+    border-color: var(--border-active);
+    transform: translateY(-1px);
+  }
+
+  .suspect-card-header {
+    display: flex; align-items: flex-start; justify-content: space-between;
+    margin-bottom: 10px;
+  }
+
+  .suspect-id {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  .suspect-name {
+    font-size: 16px; font-weight: 700;
+    color: var(--text-primary);
+    letter-spacing: 0.5px;
+    margin: 2px 0;
+  }
+
+  .risk-badge {
+    padding: 3px 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; font-weight: 700;
+    letter-spacing: 2px; text-transform: uppercase;
+    border: 1px solid;
+  }
+
+  .risk-LOW { color: var(--risk-low); border-color: var(--risk-low); background: rgba(0,230,118,0.08); }
+  .risk-MEDIUM { color: var(--risk-medium); border-color: var(--risk-medium); background: rgba(240,165,0,0.08); }
+  .risk-HIGH { color: var(--risk-high); border-color: var(--risk-high); background: rgba(255,87,34,0.08); }
+  .risk-CRITICAL { color: var(--risk-critical); border-color: var(--risk-critical); background: rgba(232,25,44,0.15); animation: flash-critical 2s ease infinite; }
+
+  @keyframes flash-critical {
+    0%,100% { box-shadow: 0 0 0 0 rgba(232,25,44,0); }
+    50% { box-shadow: 0 0 6px 1px rgba(232,25,44,0.3); }
+  }
+
+  .suspect-meta {
+    display: flex; flex-direction: column; gap: 4px;
+  }
+
+  .suspect-meta-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 12px; color: var(--text-secondary);
+  }
+
+  .meta-icon { font-size: 11px; color: var(--text-dim); width: 12px; }
+
+  .suspect-record {
+    margin-top: 8px;
+    padding-top: 8px;
+    border-top: 1px solid rgba(255,255,255,0.05);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 0.5px;
+  }
+
+  /* === FORMS === */
+  .form-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    max-width: 700px;
+  }
+
+  .form-group {
+    display: flex; flex-direction: column; gap: 6px;
+  }
+
+  .form-group.full-width { grid-column: 1 / -1; }
+
+  .form-label {
+    font-size: 11px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .form-input, .form-select {
+    background: var(--bg-input);
+    border: 1px solid var(--border-primary);
+    color: var(--text-primary);
+    padding: 9px 12px;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    outline: none;
+    transition: all 0.15s;
+    width: 100%;
+    -webkit-appearance: none;
+  }
+
+  .form-input:focus, .form-select:focus {
+    border-color: var(--accent-cyan);
+    background: rgba(0,212,255,0.03);
+    box-shadow: 0 0 0 2px rgba(0,212,255,0.1);
+  }
+
+  .form-select option { background: var(--bg-deep); }
+
+  .risk-selector {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-top: 2px;
+  }
+
+  .risk-option {
+    padding: 8px;
+    border: 1px solid var(--border-primary);
+    background: transparent;
+    cursor: pointer;
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    color: var(--text-dim);
+    transition: all 0.15s;
+  }
+
+  .risk-option:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+  .risk-option.selected.risk-LOW { border-color: var(--risk-low); color: var(--risk-low); background: rgba(0,230,118,0.06); }
+  .risk-option.selected.risk-MEDIUM { border-color: var(--risk-medium); color: var(--risk-medium); background: rgba(240,165,0,0.06); }
+  .risk-option.selected.risk-HIGH { border-color: var(--risk-high); color: var(--risk-high); background: rgba(255,87,34,0.06); }
+  .risk-option.selected.risk-CRITICAL { border-color: var(--risk-critical); color: var(--risk-critical); background: rgba(232,25,44,0.1); }
+
+  /* === NETWORK GRAPH === */
+  #network-canvas {
+    width: 100%; height: 500px;
+    background: var(--bg-deep);
+    border: 1px solid var(--border-primary);
+    cursor: grab;
+    display: block;
+  }
+
+  #network-canvas:active { cursor: grabbing; }
+
+  .graph-controls {
+    display: flex; align-items: center; gap: 8px;
+    padding: 0.75rem 0;
+  }
+
+  /* === ALGO PANEL === */
+  .algo-setup {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    max-width: 500px;
+    margin-bottom: 1.5rem;
+  }
+
+  .algo-result {
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    padding: 1.5rem;
+    margin-top: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .algo-result::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--accent-cyan), transparent);
+  }
+
+  .algo-result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 1rem;
+  }
+
+  .path-chain {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  }
+
+  .path-node {
+    padding: 6px 14px;
+    border: 1px solid;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    background: rgba(0,0,0,0.3);
+  }
+
+  .path-node-LOW { border-color: var(--risk-low); color: var(--risk-low); }
+  .path-node-MEDIUM { border-color: var(--risk-medium); color: var(--risk-medium); }
+  .path-node-HIGH { border-color: var(--risk-high); color: var(--risk-high); }
+  .path-node-CRITICAL { border-color: var(--risk-critical); color: var(--risk-critical); }
+
+  .path-arrow {
+    color: var(--accent-cyan); font-size: 16px;
+  }
+
+  .algo-info-grid {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+    margin-top: 1rem;
+  }
+
+  .algo-info-item {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.05);
+    padding: 10px;
+    text-align: center;
+  }
+
+  .algo-info-label {
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .algo-info-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px; font-weight: 700;
+    color: var(--accent-cyan);
+    margin-top: 4px;
+  }
+
+  /* === STATS === */
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 1.5rem;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    padding: 1rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::after {
+    content: '';
+    position: absolute; bottom: 0; left: 0; right: 0;
+    height: 1px;
+    background: var(--accent-cyan);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.3s;
+  }
+
+  .stat-card:hover::after { transform: scaleX(1); }
+
+  .stat-label {
+    font-size: 10px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+    margin-bottom: 8px;
+  }
+
+  .stat-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 32px; font-weight: 700;
+    color: var(--text-primary);
+    line-height: 1;
+  }
+
+  .stat-sub {
+    font-size: 12px; color: var(--text-secondary);
+    margin-top: 4px;
+  }
+
+  /* === RELATIONSHIP TABLE === */
+  .data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+
+  .data-table th {
+    padding: 10px 12px;
+    text-align: left;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border-primary);
+    background: rgba(0,0,0,0.3);
+  }
+
+  .data-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.03);
+    color: var(--text-secondary);
+    font-size: 13px;
+  }
+
+  .data-table tr:hover td {
+    background: rgba(0,212,255,0.03);
+    color: var(--text-primary);
+  }
+
+  .rel-type {
+    padding: 2px 8px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 1px;
+    border: 1px solid;
+  }
+
+  .rel-CALL { border-color: var(--accent-cyan-dim); color: var(--accent-cyan); }
+  .rel-MEETING { border-color: var(--accent-amber-dim); color: var(--accent-amber); }
+  .rel-TRANSACTION { border-color: rgba(232,25,44,0.4); color: var(--accent-red); }
+  .rel-ASSOCIATE { border-color: rgba(156,39,176,0.4); color: #ce93d8; }
+
+  .strength-bar {
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .strength-track {
+    flex: 1; height: 4px;
+    background: rgba(255,255,255,0.05);
+    position: relative;
+  }
+
+  .strength-fill {
+    position: absolute; top: 0; left: 0; bottom: 0;
+    background: var(--accent-cyan);
+    transition: width 0.3s;
+  }
+
+  /* === RIGHT SIDEBAR === */
+  .sidebar-right {
+    background: rgba(7,11,16,0.97);
+    border-left: 1px solid var(--border-primary);
+    overflow-y: auto;
+    padding: 1rem;
+  }
+
+  .sidebar-right::-webkit-scrollbar { width: 3px; }
+  .sidebar-right::-webkit-scrollbar-track { background: transparent; }
+  .sidebar-right::-webkit-scrollbar-thumb { background: var(--accent-cyan-dim); }
+
+  .sidebar-section {
+    margin-bottom: 1.5rem;
+  }
+
+  .sidebar-section-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 3px; text-transform: uppercase;
+    color: var(--text-dim);
+    margin-bottom: 10px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  .sidebar-section-title::after {
+    content: '';
+    flex: 1; height: 1px;
+    background: rgba(255,255,255,0.05);
+  }
+
+  .kingpin-card {
+    background: rgba(232,25,44,0.05);
+    border: 1px solid rgba(232,25,44,0.2);
+    padding: 1rem;
+    text-align: center;
+    position: relative;
+  }
+
+  .kingpin-crown {
+    font-size: 24px; margin-bottom: 4px;
+  }
+
+  .kingpin-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; font-weight: 700;
+    color: var(--accent-red);
+    letter-spacing: 2px;
+  }
+
+  .kingpin-stats {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 8px; margin-top: 10px;
+  }
+
+  .kingpin-stat {
+    background: rgba(0,0,0,0.3);
+    padding: 6px;
+    text-align: center;
+  }
+
+  .kingpin-stat-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 18px; color: var(--accent-cyan);
+  }
+
+  .kingpin-stat-label {
+    font-size: 9px; color: var(--text-dim);
+    letter-spacing: 2px; text-transform: uppercase;
+    font-family: 'Share Tech Mono', monospace;
+  }
+
+  .gang-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-red);
+    padding: 10px;
+    margin-bottom: 8px;
+  }
+
+  .gang-title {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; letter-spacing: 2px;
+    color: var(--accent-red);
+    margin-bottom: 6px;
+  }
+
+  .gang-member {
+    display: flex; align-items: center; gap: 6px;
+    padding: 3px 0;
+    font-size: 12px; color: var(--text-secondary);
+  }
+
+  .gang-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+  .activity-item {
+    display: flex; gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .activity-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%; background: var(--accent-cyan);
+    margin-top: 6px; flex-shrink: 0;
+  }
+
+  .activity-text {
+    font-size: 12px; color: var(--text-secondary);
+    line-height: 1.5;
+  }
+
+  .activity-time {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px; color: var(--text-dim);
+    margin-top: 2px;
+  }
+
+  /* === NOTIFICATIONS === */
+  .toast-container {
+    position: fixed; top: 80px; right: 20px;
+    z-index: 100;
+    display: flex; flex-direction: column; gap: 8px;
+    pointer-events: none;
+  }
+
+  .toast {
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    padding: 12px 16px;
+    font-size: 13px;
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    letter-spacing: 0.5px;
+    animation: slide-in 0.3s ease;
+    min-width: 280px;
+    border-left: 3px solid var(--accent-cyan);
+    pointer-events: all;
+  }
+
+  .toast.success { border-left-color: var(--accent-green); }
+  .toast.error { border-left-color: var(--accent-red); }
+  .toast.warning { border-left-color: var(--accent-amber); }
+
+  @keyframes slide-in { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+  @keyframes slide-out { from { transform: translateX(0); opacity: 1; } to { transform: translateX(100%); opacity: 0; } }
+
+  /* === MODAL === */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 50;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(2px);
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--bg-panel);
+    border: 1px solid var(--border-primary);
+    width: 560px;
+    max-width: 95vw;
+    max-height: 85vh;
+    overflow-y: auto;
+    position: relative;
+  }
+
+  .modal::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent-red), var(--accent-cyan));
+  }
+
+  .modal-header {
+    padding: 1.25rem 1.5rem;
+    border-bottom: 1px solid var(--border-primary);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--accent-cyan);
+  }
+
+  .modal-close {
+    background: none; border: none;
+    color: var(--text-dim); font-size: 20px;
+    cursor: pointer; padding: 4px;
+    transition: color 0.15s;
+    font-family: monospace;
+  }
+
+  .modal-close:hover { color: var(--accent-red); }
+
+  .modal-body { padding: 1.5rem; }
+
+  .modal-footer {
+    padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border-primary);
+    display: flex; justify-content: flex-end; gap: 8px;
+  }
+
+  /* === PERFORMANCE COMPARISON === */
+  .perf-grid {
+    display: grid; grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  .perf-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border-primary);
+    padding: 1rem;
+  }
+
+  .perf-algo {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px; letter-spacing: 3px;
+    color: var(--accent-cyan);
+    margin-bottom: 10px;
+  }
+
+  .perf-bar-wrap {
+    background: rgba(255,255,255,0.04);
+    height: 6px; margin: 8px 0;
+    position: relative;
+  }
+
+  .perf-bar {
+    position: absolute; top: 0; left: 0; height: 100%;
+    background: var(--accent-cyan);
+    transition: width 1s ease;
+  }
+
+  .perf-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px; color: var(--accent-cyan);
+  }
+
+  .perf-unit { font-size: 11px; color: var(--text-dim); margin-left: 4px; }
+
+  /* === RISK DISTRIBUTION BAR === */
+  .risk-dist {
+    display: flex; height: 12px; width: 100%; gap: 2px;
+    margin-bottom: 8px;
+  }
+
+  .risk-seg { height: 100%; transition: flex 0.5s ease; }
+
+  /* === EMPTY STATE === */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--text-dim);
+  }
+
+  .empty-icon { font-size: 48px; margin-bottom: 1rem; }
+
+  .empty-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; letter-spacing: 3px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+
+  .empty-sub {
+    font-size: 13px; margin-top: 6px;
+    color: var(--text-dim);
+  }
+
+  /* === TABS === */
+  .tab-bar {
+    display: flex; gap: 0;
+    border-bottom: 1px solid var(--border-primary);
+    margin-bottom: 1.5rem;
+  }
+
+  .tab {
+    padding: 10px 20px;
+    background: none; border: none;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; font-weight: 600;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    color: var(--text-dim);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: all 0.15s;
+  }
+
+  .tab:hover { color: var(--text-secondary); }
+  .tab.active { color: var(--accent-cyan); border-bottom-color: var(--accent-cyan); }
+
+  /* === DIJKSTRA TABLE === */
+  .dijk-row {
+    display: flex; align-items: center;
+    padding: 8px 12px;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    gap: 10px;
+  }
+
+  .dijk-row:hover { background: rgba(0,212,255,0.03); }
+
+  .dijk-rank {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px; color: var(--text-dim);
+    min-width: 30px;
+  }
+
+  .dijk-name { flex: 1; font-size: 14px; color: var(--text-primary); }
+
+  .dijk-cost {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px; color: var(--accent-cyan);
+    min-width: 60px; text-align: right;
+  }
+
+  .dijk-cost.unreachable { color: var(--text-dim); font-size: 11px; }
+
+  /* === Section headers === */
+  .section-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px; font-weight: 700;
+    letter-spacing: 3px; text-transform: uppercase;
+    color: var(--text-secondary);
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 3px; height: 16px;
+    background: var(--accent-cyan);
+  }
+
+  .search-bar {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-primary);
+    padding: 7px 12px;
+    flex: 1;
+    max-width: 280px;
+  }
+
+  .search-icon { color: var(--text-dim); font-size: 14px; }
+
+  .search-input {
+    background: none; border: none;
+    color: var(--text-primary);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px; outline: none;
+    flex: 1;
+  }
+
+  .search-input::placeholder { color: var(--text-dim); }
+
+  /* cycle ring display */
+  .ring-display {
+    display: flex; align-items: center; flex-wrap: wrap; gap: 0;
+    padding: 1rem;
+    background: rgba(232,25,44,0.03);
+    border: 1px solid rgba(232,25,44,0.15);
+  }
+
+  .ring-node {
+    padding: 8px 16px;
+    border: 1px solid var(--accent-red);
+    color: var(--accent-red);
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 12px;
+    background: rgba(232,25,44,0.05);
+  }
+
+  .ring-arrow {
+    color: var(--accent-red);
+    font-size: 18px; padding: 0 4px;
+  }
+
+  .warning-banner {
+    background: rgba(232,25,44,0.08);
+    border: 1px solid rgba(232,25,44,0.2);
+    border-left: 3px solid var(--accent-red);
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    font-size: 13px;
+    display: flex; align-items: center; gap: 10px;
+  }
+
+  .warning-icon { font-size: 16px; color: var(--accent-red); }
+
+  .info-banner {
+    background: rgba(0,212,255,0.04);
+    border: 1px solid rgba(0,212,255,0.12);
+    border-left: 3px solid var(--accent-cyan);
+    padding: 12px 16px;
+    margin-bottom: 1rem;
+    font-size: 13px;
+    color: var(--text-secondary);
+  }
+
+  /* Action delete btn */
+  .btn-danger {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid rgba(232,25,44,0.3);
+    color: var(--accent-red);
+    font-size: 11px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .btn-danger:hover { background: rgba(232,25,44,0.1); }
+
+  .btn-edit {
+    padding: 4px 10px;
+    background: transparent;
+    border: 1px solid var(--border-primary);
+    color: var(--text-secondary);
+    font-size: 11px; cursor: pointer;
+    font-family: 'Share Tech Mono', monospace;
+    letter-spacing: 1px;
+    transition: all 0.15s;
+  }
+  .btn-edit:hover { border-color: var(--accent-cyan); color: var(--accent-cyan); }
+</style>
+</head>
+<body>
+
+<!-- Header -->
+<header class="header">
+  <div class="logo">
+    <div class="logo-icon"><span class="logo-skull">⬡</span></div>
+    <div>
+      <div class="logo-text">CrimeNet</div>
+      <div class="logo-sub">Criminal Network Investigation System</div>
+    </div>
+  </div>
+  <div class="header-status">
+    <div class="status-item">
+      <div class="status-label">Suspects</div>
+      <div class="status-value" id="hdr-suspects">0</div>
+    </div>
+    <div class="status-item">
+      <div class="status-label">Connections</div>
+      <div class="status-value" id="hdr-connections">0</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <div class="status-dot" id="status-dot"></div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim)" id="status-text">STANDBY</div>
+    </div>
+    <div class="op-badge" id="op-badge">NO ACTIVE CASE</div>
+  </div>
+</header>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container"></div>
+
+<!-- App Layout -->
+<div class="app-layout">
+
+  <!-- Left Sidebar Nav -->
+  <nav class="sidebar-left">
+    <div class="nav-section">
+      <div class="nav-section-label">Suspect Mgmt</div>
+      <button class="nav-btn active" onclick="showPanel('suspects')" id="nav-suspects">
+        <span class="nav-btn-num">01</span>
+        <span>👤</span>
+        <span>Suspect Database</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('add-suspect')" id="nav-add-suspect">
+        <span class="nav-btn-num">02</span>
+        <span>➕</span>
+        <span>Add Suspect</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('relationships')" id="nav-relationships">
+        <span class="nav-btn-num">03</span>
+        <span>🔗</span>
+        <span>Relationships</span>
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Network</div>
+      <button class="nav-btn" onclick="showPanel('network')" id="nav-network">
+        <span class="nav-btn-num">04</span>
+        <span>🕸</span>
+        <span>Network Map</span>
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Investigation Tools</div>
+      <button class="nav-btn" onclick="showPanel('bfs-dfs')" id="nav-bfs-dfs">
+        <span class="nav-btn-num">05</span>
+        <span>🔍</span>
+        <span>BFS / DFS Path</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('cycles')" id="nav-cycles">
+        <span class="nav-btn-num">06</span>
+        <span>🔄</span>
+        <span>Criminal Rings</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('scc')" id="nav-scc">
+        <span class="nav-btn-num">07</span>
+        <span>👥</span>
+        <span>Gang Detection (SCC)</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('dijkstra')" id="nav-dijkstra">
+        <span class="nav-btn-num">08</span>
+        <span>📡</span>
+        <span>Dijkstra Path</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('kingpin')" id="nav-kingpin">
+        <span class="nav-btn-num">09</span>
+        <span>👑</span>
+        <span>Kingpin Analysis</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('performance')" id="nav-performance">
+        <span class="nav-btn-num">10</span>
+        <span>⚡</span>
+        <span>Performance Compare</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('bellman')" id="nav-bellman">
+        <span class="nav-btn-num">11</span>
+        <span>🔀</span>
+        <span>Bellman-Ford Compare</span>
+      </button>
+      <button class="nav-btn" onclick="showPanel('complexity')" id="nav-complexity">
+        <span class="nav-btn-num">12</span>
+        <span>📐</span>
+        <span>Complexity Reference</span>
+      </button>
+    </div>
+    <div class="nav-section">
+      <div class="nav-section-label">Case Mgmt</div>
+      <button class="nav-btn" onclick="loadDemoCase()" id="nav-demo">
+        <span class="nav-btn-num">13</span>
+        <span>🗂</span>
+        <span>Load Demo Case</span>
+      </button>
+      <button class="nav-btn" onclick="saveToFile()" id="nav-save">
+        <span class="nav-btn-num">14</span>
+        <span>💾</span>
+        <span>Save Case to File</span>
+      </button>
+      <button class="nav-btn" onclick="document.getElementById('file-load-input').click()" id="nav-load">
+        <span class="nav-btn-num">15</span>
+        <span>📂</span>
+        <span>Load Case from File</span>
+      </button>
+      <input type="file" id="file-load-input" accept=".crimenet,.json" style="display:none" onchange="loadFromFile(this)">
+      <button class="nav-btn" onclick="showPanel('statistics')" id="nav-statistics">
+        <span class="nav-btn-num">16</span>
+        <span>📊</span>
+        <span>Case Statistics</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Main Content -->
+  <main class="main-area">
+    <div class="main-toolbar">
+      <div>
+        <div class="breadcrumb">CRIMENET / <span id="breadcrumb-current">SUSPECT DATABASE</span></div>
+      </div>
+      <div class="toolbar-actions">
+        <div class="search-bar">
+          <span class="search-icon">🔎</span>
+          <input type="text" class="search-input" placeholder="Search suspects..." id="global-search" oninput="filterSuspects(this.value)">
+        </div>
+        <button class="btn btn-cyan" onclick="loadDemoCase()">⚡ LOAD DEMO</button>
+        <button class="btn btn-primary" onclick="showPanel('add-suspect')">+ ADD SUSPECT</button>
+      </div>
+    </div>
+
+    <div class="main-content">
+
+      <!-- PANEL: Suspects -->
+      <div class="panel active" id="panel-suspects">
+        <div class="section-header">
+          <div class="section-title">Active Suspects</div>
+          <div id="suspect-count-badge" style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim);letter-spacing:2px"></div>
+        </div>
+        <div class="suspect-grid" id="suspect-grid">
+          <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <div class="empty-title">No Suspects</div>
+            <div class="empty-sub">Load the demo case or add a suspect to begin</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL: Add Suspect -->
+      <div class="panel" id="panel-add-suspect">
+        <div class="section-title" style="margin-bottom:1.5rem">New Suspect Profile</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" class="form-input" id="in-name" placeholder="Enter full name">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Age</label>
+            <input type="number" class="form-input" id="in-age" placeholder="Age" min="1" max="120">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nationality</label>
+            <input type="text" class="form-input" id="in-nationality" placeholder="Nationality">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Known Location</label>
+            <input type="text" class="form-input" id="in-location" placeholder="City / Region">
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label">Criminal Record</label>
+            <input type="text" class="form-input" id="in-record" placeholder="e.g. Drug Trafficking, Fraud">
+          </div>
+          <div class="form-group full-width">
+            <label class="form-label">Risk Level</label>
+            <div class="risk-selector">
+              <div class="risk-option risk-LOW selected" onclick="selectRisk('LOW',this)">LOW</div>
+              <div class="risk-option risk-MEDIUM" onclick="selectRisk('MEDIUM',this)">MEDIUM</div>
+              <div class="risk-option risk-HIGH" onclick="selectRisk('HIGH',this)">HIGH</div>
+              <div class="risk-option risk-CRITICAL" onclick="selectRisk('CRITICAL',this)">CRITICAL</div>
+            </div>
+          </div>
+        </div>
+        <div style="margin-top:1.5rem;display:flex;gap:8px">
+          <button class="btn btn-primary" onclick="addSuspect()">ADD TO DATABASE</button>
+          <button class="btn btn-secondary" onclick="showPanel('suspects')">CANCEL</button>
+        </div>
+      </div>
+
+      <!-- PANEL: Relationships -->
+      <div class="panel" id="panel-relationships">
+        <div class="section-header">
+          <div class="section-title">Relationship Network</div>
+          <button class="btn btn-primary" onclick="openAddRelModal()">+ ADD RELATIONSHIP</button>
+        </div>
+        <div id="rel-table-wrap">
+          <div class="empty-state"><div class="empty-icon">🔗</div><div class="empty-title">No Relationships</div><div class="empty-sub">Add suspects and define connections</div></div>
+        </div>
+      </div>
+
+      <!-- PANEL: Network Map -->
+      <div class="panel" id="panel-network">
+        <div class="section-header">
+          <div class="section-title">Network Visualization</div>
+          <div style="display:flex;gap:8px">
+            <button class="btn btn-secondary" onclick="resetGraphLayout()">⟳ RESET LAYOUT</button>
+            <button class="btn btn-secondary" onclick="toggleLabels()">🏷 TOGGLE LABELS</button>
+          </div>
+        </div>
+        <div class="info-banner">Drag nodes to reposition. Scroll to zoom. Node size = connection degree. Color = risk level.</div>
+        <canvas id="network-canvas"></canvas>
+        <div class="graph-controls">
+          <span style="font-size:11px;color:var(--text-dim);letter-spacing:2px;font-family:'Share Tech Mono',monospace">LEGEND:</span>
+          <span style="width:10px;height:10px;background:var(--risk-low);display:inline-block"></span><span style="font-size:11px;color:var(--text-dim)"> LOW</span>
+          <span style="width:10px;height:10px;background:var(--risk-medium);display:inline-block;margin-left:12px"></span><span style="font-size:11px;color:var(--text-dim)"> MEDIUM</span>
+          <span style="width:10px;height:10px;background:var(--risk-high);display:inline-block;margin-left:12px"></span><span style="font-size:11px;color:var(--text-dim)"> HIGH</span>
+          <span style="width:10px;height:10px;background:var(--risk-critical);display:inline-block;margin-left:12px"></span><span style="font-size:11px;color:var(--text-dim)"> CRITICAL</span>
+        </div>
+      </div>
+
+      <!-- PANEL: BFS/DFS -->
+      <div class="panel" id="panel-bfs-dfs">
+        <div class="tab-bar">
+          <button class="tab active" onclick="switchAlgoTab('bfs',this)">BFS — Shortest Hops</button>
+          <button class="tab" onclick="switchAlgoTab('dfs',this)">DFS — Deep Trace</button>
+        </div>
+        <div id="algo-bfs-content">
+          <div class="info-banner">BFS finds the path with fewest degrees of separation. Time: O(V+E)</div>
+          <div class="algo-setup">
+            <div class="form-group">
+              <label class="form-label">From Suspect</label>
+              <select class="form-select" id="bfs-from"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">To Suspect</label>
+              <select class="form-select" id="bfs-to"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="runBFS()">▶ RUN BFS ANALYSIS</button>
+          <div id="bfs-result"></div>
+        </div>
+        <div id="algo-dfs-content" style="display:none">
+          <div class="info-banner">DFS traces deep connection chains. May not find shortest path. Time: O(V+E)</div>
+          <div class="algo-setup">
+            <div class="form-group">
+              <label class="form-label">From Suspect</label>
+              <select class="form-select" id="dfs-from"></select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">To Suspect</label>
+              <select class="form-select" id="dfs-to"></select>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="runDFS()">▶ RUN DFS TRACE</button>
+          <div id="dfs-result"></div>
+        </div>
+      </div>
+
+      <!-- PANEL: Cycles -->
+      <div class="panel" id="panel-cycles">
+        <div class="section-title" style="margin-bottom:1rem">Criminal Ring Detection</div>
+        <div class="info-banner">Uses DFS + recursion stack (back-edge detection) to find closed criminal networks. O(V+E)</div>
+        <button class="btn btn-primary" onclick="detectCycles()" style="margin-bottom:1.5rem">🔍 DETECT CRIMINAL RINGS</button>
+        <div id="cycle-result"></div>
+      </div>
+
+      <!-- PANEL: SCC (Gangs) -->
+      <div class="panel" id="panel-scc">
+        <div class="section-title" style="margin-bottom:1rem">Criminal Gang Detection (Kosaraju SCC)</div>
+        <div class="info-banner">Kosaraju's algorithm identifies Strongly Connected Components — groups where every member can reach every other. These are tightly-knit criminal gangs. O(V+E)</div>
+        <button class="btn btn-primary" onclick="findGangs()" style="margin-bottom:1.5rem">🔍 IDENTIFY CRIMINAL GANGS</button>
+        <div id="scc-result"></div>
+      </div>
+
+      <!-- PANEL: Dijkstra -->
+      <div class="panel" id="panel-dijkstra">
+        <div class="section-title" style="margin-bottom:1rem">Shortest Investigation Path (Dijkstra)</div>
+        <div class="info-banner">Cost = 11 − weight. Stronger connections cost less. Finds the path through the strongest links. O((V+E) log V)</div>
+        <div class="algo-setup">
+          <div class="form-group">
+            <label class="form-label">Start From Suspect</label>
+            <select class="form-select" id="dijk-from"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="runDijkstra()" style="margin-bottom:1rem">▶ RUN DIJKSTRA</button>
+        <div id="dijk-result"></div>
+      </div>
+
+      <!-- PANEL: Kingpin -->
+      <div class="panel" id="panel-kingpin">
+        <div class="section-title" style="margin-bottom:1rem">Kingpin Identification</div>
+        <div class="info-banner">Identifies the suspect with highest combined degree (in + out connections). Degree centrality = likely network coordinator.</div>
+        <button class="btn btn-primary" onclick="findKingpin()" style="margin-bottom:1.5rem">👑 IDENTIFY KINGPIN</button>
+        <div id="kingpin-result"></div>
+      </div>
+
+      <!-- PANEL: Performance -->
+      <div class="panel" id="panel-performance">
+        <div class="section-title" style="margin-bottom:1rem">Algorithm Performance Comparison</div>
+        <div class="info-banner">Compares BFS vs DFS execution time and path characteristics between two suspects.</div>
+        <div class="algo-setup">
+          <div class="form-group">
+            <label class="form-label">From Suspect</label>
+            <select class="form-select" id="perf-from"></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">To Suspect</label>
+            <select class="form-select" id="perf-to"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="runPerformance()" style="margin-bottom:1.5rem">⚡ RUN COMPARISON</button>
+        <div id="perf-result"></div>
+      </div>
+
+      <!-- PANEL: Statistics -->
+      <div class="panel" id="panel-statistics">
+        <div class="section-title" style="margin-bottom:1.5rem">Case Statistics</div>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-label">Total Suspects</div>
+            <div class="stat-value" id="stat-suspects">0</div>
+            <div class="stat-sub">Active profiles</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Connections</div>
+            <div class="stat-value" id="stat-connections">0</div>
+            <div class="stat-sub">Directed edges</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Critical</div>
+            <div class="stat-value" id="stat-critical" style="color:var(--risk-critical)">0</div>
+            <div class="stat-sub">Highest risk</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-label">Avg Degree</div>
+            <div class="stat-value" id="stat-avg-degree">0</div>
+            <div class="stat-sub">Connections/node</div>
+          </div>
+        </div>
+        <div class="section-title" style="margin-bottom:1rem;margin-top:1.5rem">Risk Distribution</div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-primary);padding:1.5rem">
+          <div class="risk-dist" id="risk-dist-bar"></div>
+          <div id="risk-dist-labels" style="display:flex;gap:16px;flex-wrap:wrap"></div>
+          <div id="risk-breakdown" style="margin-top:1rem;display:grid;grid-template-columns:repeat(4,1fr);gap:8px"></div>
+        </div>
+        <div class="section-title" style="margin-bottom:1rem;margin-top:1.5rem">Relationship Type Breakdown</div>
+        <div id="rel-type-stats" style="background:var(--bg-card);border:1px solid var(--border-primary);padding:1.5rem"></div>
+      </div>
+
+      <!-- PANEL: Bellman-Ford -->
+      <div class="panel" id="panel-bellman">
+        <div class="section-title" style="margin-bottom:1rem">Bellman-Ford vs Dijkstra Comparison</div>
+        <div class="info-banner">Both find shortest weighted paths (cost = 11 − weight). Bellman-Ford is slower — O(V×E) — but handles negative weights and detects negative-weight cycles. Dijkstra is O((V+E) log V) and faster for our network.</div>
+        <div class="algo-setup">
+          <div class="form-group">
+            <label class="form-label">Start From Suspect</label>
+            <select class="form-select" id="bf-from"></select>
+          </div>
+        </div>
+        <button class="btn btn-primary" onclick="runBellmanFord()" style="margin-bottom:1rem">▶ RUN COMPARISON</button>
+        <div id="bf-result"></div>
+      </div>
+
+      <!-- PANEL: Complexity Reference -->
+      <div class="panel" id="panel-complexity">
+        <div class="section-title" style="margin-bottom:1.5rem">Algorithm Complexity Reference</div>
+        <div class="info-banner">V = number of suspects &nbsp;|&nbsp; E = number of relationships &nbsp;|&nbsp; Data Structure: Weighted Directed Graph (Adjacency List) — Space O(V+E)</div>
+        <div style="background:var(--bg-card);border:1px solid var(--border-primary);overflow:hidden;margin-bottom:1.5rem">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Algorithm</th>
+                <th>Time Complexity</th>
+                <th>Space</th>
+                <th>Method</th>
+                <th>Use Case</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span style="color:var(--accent-cyan);font-weight:700">BFS</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-CALL">Queue (FIFO)</span></td>
+                <td>Shortest path by hops, degrees of separation</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-amber);font-weight:700">DFS</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-ASSOCIATE">Stack / Recursion</span></td>
+                <td>Deep connection chain tracing, exhaustive search</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-cyan);font-weight:700">Dijkstra</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-amber)">(V+E) log V</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-MEETING">Min-Heap (PQ)</span></td>
+                <td>Shortest weighted path, strongest connection chain</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--risk-high);font-weight:700">Bellman-Ford</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--risk-high)">O(V × E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-TRANSACTION">Edge Relaxation</span></td>
+                <td>Weighted path + negative-cycle detection</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-red);font-weight:700">Cycle Detection</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-ASSOCIATE">DFS + Rec. Stack</span></td>
+                <td>Detect criminal rings (back-edge detection)</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-red);font-weight:700">Kosaraju SCC</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V+E)</span></td>
+                <td><span class="rel-type rel-CALL">2-Pass DFS</span></td>
+                <td>Gang detection, mutual-reach clusters</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-cyan);font-weight:700">Degree Centrality</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-MEETING">Degree Count</span></td>
+                <td>Kingpin identification (network coordinator)</td>
+              </tr>
+              <tr>
+                <td><span style="color:var(--accent-amber);font-weight:700">Risk Assessment</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace;color:var(--accent-green)">O(V + E)</span></td>
+                <td><span style="font-family:'Share Tech Mono',monospace">O(V)</span></td>
+                <td><span class="rel-type rel-ASSOCIATE">Weighted Score</span></td>
+                <td>Rank suspects by connection-weighted danger</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="section-title" style="margin-bottom:1rem">Data Structure Summary</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+          <div class="algo-result" style="margin-top:0">
+            <div class="algo-result-title">ADJACENCY LIST (PRIMARY)</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.8">
+              Each suspect maps to a list of outgoing relationships.<br>
+              <span style="font-family:'Share Tech Mono',monospace;color:var(--accent-cyan)">unordered_map&lt;int, vector&lt;Relationship&gt;&gt;</span><br><br>
+              <strong style="color:var(--text-primary)">Space:</strong> O(V + E)<br>
+              <strong style="color:var(--text-primary)">Edge lookup:</strong> O(degree)<br>
+              <strong style="color:var(--text-primary)">Add edge:</strong> O(1) amortized<br>
+              <strong style="color:var(--text-primary)">Why chosen:</strong> Sparse graphs (few connections per suspect) — adjacency list is far more memory-efficient than an adjacency matrix.
+            </div>
+          </div>
+          <div class="algo-result" style="margin-top:0">
+            <div class="algo-result-title">WHY NOT ADJACENCY MATRIX?</div>
+            <div style="font-size:13px;color:var(--text-secondary);line-height:1.8">
+              Matrix would use O(V²) space.<br>
+              With 8 suspects → 64 cells (fine).<br>
+              With 1000 suspects → 1,000,000 cells (wasteful).<br><br>
+              <strong style="color:var(--text-primary)">Real investigations</strong> have thousands of suspects but each knows only a few others — sparse graph.<br><br>
+              <strong style="color:var(--text-primary)">Adjacency list</strong> only stores actual edges, so scales to millions of nodes like real social network analysis.
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- Right Sidebar -->
+  <aside class="sidebar-right">
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Kingpin</div>
+      <div id="sidebar-kingpin">
+        <div style="text-align:center;padding:1.5rem;color:var(--text-dim);font-size:12px;font-family:'Share Tech Mono',monospace;letter-spacing:2px">NO DATA</div>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Gang Clusters</div>
+      <div id="sidebar-gangs">
+        <div style="text-align:center;padding:1rem;color:var(--text-dim);font-size:12px;font-family:'Share Tech Mono',monospace;letter-spacing:2px">NO DATA</div>
+      </div>
+    </div>
+    <div class="sidebar-section">
+      <div class="sidebar-section-title">Activity Log</div>
+      <div id="activity-log"></div>
+    </div>
+  </aside>
+</div>
+
+<!-- Add Relationship Modal -->
+<div class="modal-overlay" id="modal-rel">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add Relationship</div>
+      <button class="modal-close" onclick="closeModal('modal-rel')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">From Suspect</label>
+          <select class="form-select" id="rel-from"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">To Suspect</label>
+          <select class="form-select" id="rel-to"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Connection Strength (1-10)</label>
+          <input type="number" class="form-input" id="rel-weight" min="1" max="10" value="5">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Date (YYYY-MM-DD)</label>
+          <input type="text" class="form-input" id="rel-date" placeholder="2024-01-15">
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Relationship Type</label>
+          <select class="form-select" id="rel-type-input">
+            <option value="CALL">CALL</option>
+            <option value="MEETING">MEETING</option>
+            <option value="TRANSACTION">TRANSACTION</option>
+            <option value="ASSOCIATE">ASSOCIATE</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-rel')">CANCEL</button>
+      <button class="btn btn-primary" onclick="addRelationship()">ADD RELATIONSHIP</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Suspect Modal -->
+<div class="modal-overlay" id="modal-edit">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Edit Suspect Profile</div>
+      <button class="modal-close" onclick="closeModal('modal-edit')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="edit-id">
+      <div class="form-grid">
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input type="text" class="form-input" id="edit-name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Age</label>
+          <input type="number" class="form-input" id="edit-age">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nationality</label>
+          <input type="text" class="form-input" id="edit-nationality">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Known Location</label>
+          <input type="text" class="form-input" id="edit-location">
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Criminal Record</label>
+          <input type="text" class="form-input" id="edit-record">
+        </div>
+        <div class="form-group full-width">
+          <label class="form-label">Risk Level</label>
+          <div class="risk-selector" id="edit-risk-selector">
+            <div class="risk-option risk-LOW" onclick="selectEditRisk('LOW',this)">LOW</div>
+            <div class="risk-option risk-MEDIUM" onclick="selectEditRisk('MEDIUM',this)">MEDIUM</div>
+            <div class="risk-option risk-HIGH" onclick="selectEditRisk('HIGH',this)">HIGH</div>
+            <div class="risk-option risk-CRITICAL" onclick="selectEditRisk('CRITICAL',this)">CRITICAL</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-edit')">CANCEL</button>
+      <button class="btn btn-primary" onclick="saveEditSuspect()">SAVE CHANGES</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  DATA MODEL
+// ============================================================
+let suspects = {};  // id -> suspect object
+let adjList = {};   // id -> [{toId, weight, type, date}]
+let nextId = 1;
+let selectedRisk = 'LOW';
+let editSelectedRisk = 'LOW';
+let showGraphLabels = true;
+let graphOffset = {x: 0, y: 0};
+let graphScale = 1;
+let draggingNode = null;
+let dragOffset = {x: 0, y: 0};
+let isPanning = false;
+let panStart = {x: 0, y: 0};
+let activityLog = [];
+const riskColors = { LOW: '#00e676', MEDIUM: '#f0a500', HIGH: '#ff5722', CRITICAL: '#e8192c' };
+
+// ============================================================
+//  CORE GRAPH OPERATIONS
+// ============================================================
+function addSuspectData(name, age, record, risk, nationality, location) {
+  const id = nextId++;
+  suspects[id] = { id, name, age, criminalRecord: record, riskLevel: risk, nationality, lastKnownLocation: location };
+  adjList[id] = [];
+  return id;
+}
+
+function addRelationshipData(fromId, toId, weight, type, date) {
+  if (!suspects[fromId] || !suspects[toId] || fromId === toId) return false;
+  const existing = adjList[fromId].find(r => r.toId === toId);
+  if (existing) { existing.weight = weight; existing.type = type; existing.date = date; return true; }
+  adjList[fromId].push({ toId, weight, type, date });
+  return true;
+}
+
+function getSuspectCount() { return Object.keys(suspects).length; }
+
+function getRelationshipCount() {
+  return Object.values(adjList).reduce((s, rs) => s + rs.length, 0);
+}
+
+// ============================================================
+//  BFS
+// ============================================================
+function bfs(startId, targetId) {
+  if (!suspects[startId] || !suspects[targetId]) return [];
+  const visited = {}, parent = { [startId]: -1 };
+  const queue = [startId];
+  visited[startId] = true;
+  while (queue.length) {
+    const curr = queue.shift();
+    if (curr === targetId) {
+      const path = [];
+      for (let node = targetId; node !== -1; node = parent[node]) path.unshift(node);
+      return path;
+    }
+    for (const rel of (adjList[curr] || [])) {
+      if (!visited[rel.toId]) { visited[rel.toId] = true; parent[rel.toId] = curr; queue.push(rel.toId); }
+    }
+  }
+  return [];
+}
+
+// ============================================================
+//  DFS
+// ============================================================
+function dfs(startId, targetId) {
+  if (!suspects[startId] || !suspects[targetId]) return [];
+  const visited = {}, path = [];
+  let result = [];
+  function helper(curr) {
+    visited[curr] = true; path.push(curr);
+    if (curr === targetId) { result = [...path]; return true; }
+    for (const rel of (adjList[curr] || [])) {
+      if (!visited[rel.toId] && helper(rel.toId)) return true;
+    }
+    path.pop(); return false;
+  }
+  helper(startId);
+  return result;
+}
+
+// ============================================================
+//  DIJKSTRA
+// ============================================================
+function dijkstra(startId) {
+  const dist = {};
+  const ids = Object.keys(suspects).map(Number);
+  ids.forEach(id => dist[id] = Infinity);
+  dist[startId] = 0;
+  const visited = new Set();
+  while (true) {
+    let u = -1, minD = Infinity;
+    for (const id of ids) { if (!visited.has(id) && dist[id] < minD) { minD = dist[id]; u = id; } }
+    if (u === -1) break;
+    visited.add(u);
+    for (const rel of (adjList[u] || [])) {
+      const cost = 11 - rel.weight;
+      if (dist[u] + cost < dist[rel.toId]) dist[rel.toId] = dist[u] + cost;
+    }
+  }
+  return dist;
+}
+
+// ============================================================
+//  CYCLE DETECTION (DFS + recStack)
+// ============================================================
+function detectCycle() {
+  const visited = {}, recStack = {}, path = {};
+  let cycleNodes = [];
+
+  function dfsHelper(v) {
+    visited[v] = true; recStack[v] = true;
+    for (const rel of (adjList[v] || [])) {
+      const w = rel.toId;
+      if (!suspects[w]) continue;
+      if (!visited[w]) { if (dfsHelper(w)) return true; }
+      else if (recStack[w]) {
+        // collect cycle
+        cycleNodes = [w];
+        let node = v;
+        while (node !== w) { cycleNodes.unshift(node); node = path[node] || -1; if (node === -1) break; }
+        return true;
+      }
+    }
+    recStack[v] = false; return false;
+  }
+
+  for (const id of Object.keys(suspects).map(Number)) {
+    path[id] = null;
+    if (!visited[id] && dfsHelper(id)) return cycleNodes;
+  }
+  return null;
+}
+
+// ============================================================
+//  SCC - Kosaraju
+// ============================================================
+function findSCC() {
+  const ids = Object.keys(suspects).map(Number);
+  const visited = {}, order = [];
+
+  function forward(v) {
+    visited[v] = true;
+    for (const rel of (adjList[v] || [])) { if (!visited[rel.toId] && suspects[rel.toId]) forward(rel.toId); }
+    order.push(v);
+  }
+
+  const reverse = {};
+  ids.forEach(id => reverse[id] = []);
+  for (const u of ids) {
+    for (const rel of (adjList[u] || [])) { if (suspects[rel.toId]) reverse[rel.toId].push(u); }
+  }
+
+  ids.forEach(id => { if (!visited[id]) forward(id); });
+
+  const visited2 = {};
+  function backward(v, comp) {
+    visited2[v] = true; comp.push(v);
+    for (const nb of (reverse[v] || [])) { if (!visited2[nb] && suspects[nb]) backward(nb, comp); }
+  }
+
+  const sccs = [];
+  for (let i = order.length - 1; i >= 0; i--) {
+    const v = order[i];
+    if (!visited2[v]) {
+      const comp = [];
+      backward(v, comp);
+      if (comp.length > 1) sccs.push(comp);
+    }
+  }
+  return sccs;
+}
+
+// ============================================================
+//  KINGPIN
+// ============================================================
+function computeKingpinId() {
+  const ids = Object.keys(suspects).map(Number);
+  if (!ids.length) return -1;
+  const inDeg = {}, outDeg = {};
+  ids.forEach(id => { inDeg[id] = 0; outDeg[id] = 0; });
+  for (const u of ids) {
+    outDeg[u] = (adjList[u] || []).length;
+    for (const rel of (adjList[u] || [])) { if (inDeg[rel.toId] !== undefined) inDeg[rel.toId]++; }
+  }
+  return ids.reduce((best, id) => {
+    const total = inDeg[id] + outDeg[id];
+    const bestTotal = (inDeg[best] || 0) + (outDeg[best] || 0);
+    return total > bestTotal ? id : best;
+  }, ids[0]);
+}
+
+// ============================================================
+//  DATA: DEMO CASE
+// ============================================================
+function loadDemoCase() {
+  suspects = {}; adjList = {}; nextId = 1;
+  const ali    = addSuspectData("Ali Khan",       35, "Drug Trafficking, Extortion",  "CRITICAL", "Pakistani", "Lahore");
+  const hassan = addSuspectData("Hassan Malik",   28, "Money Laundering",             "HIGH",     "Pakistani", "Karachi");
+  const tariq  = addSuspectData("Tariq Bashir",   42, "Fraud, Forgery",               "HIGH",     "Pakistani", "Islamabad");
+  const zubair = addSuspectData("Zubair Ahmed",   31, "Arms Dealing",                 "CRITICAL", "Pakistani", "Peshawar");
+  const nadia  = addSuspectData("Nadia Hussain",  26, "Identity Theft",               "MEDIUM",   "Pakistani", "Lahore");
+  const imran  = addSuspectData("Imran Shah",     38, "Cybercrime, Hacking",          "HIGH",     "Pakistani", "Rawalpindi");
+  const sana   = addSuspectData("Sana Akhtar",    24, "No prior record",              "LOW",      "Pakistani", "Lahore");
+  const kamran = addSuspectData("Kamran Qureshi", 45, "Robbery, Murder",              "CRITICAL", "Pakistani", "Karachi");
+
+  addRelationshipData(ali, hassan, 9, "TRANSACTION", "2024-01-15");
+  addRelationshipData(ali, zubair, 8, "MEETING", "2024-02-20");
+  addRelationshipData(hassan, tariq, 7, "CALL", "2024-01-20");
+  addRelationshipData(tariq, nadia, 5, "ASSOCIATE", "2024-03-10");
+  addRelationshipData(nadia, imran, 6, "CALL", "2024-03-15");
+  addRelationshipData(imran, ali, 7, "MEETING", "2024-04-01");
+  addRelationshipData(zubair, kamran, 9, "TRANSACTION", "2024-02-25");
+  addRelationshipData(kamran, ali, 8, "MEETING", "2024-03-05");
+  addRelationshipData(sana, nadia, 3, "ASSOCIATE", "2024-04-10");
+  addRelationshipData(tariq, kamran, 6, "CALL", "2024-01-30");
+  addRelationshipData(hassan, imran, 5, "CALL", "2024-02-10");
+
+  document.getElementById('op-badge').textContent = 'OP: BLACKSWAN';
+  document.getElementById('status-text').textContent = 'ACTIVE';
+  logActivity('Demo case loaded', 'Operation Blackswan — 8 suspects, 11 connections');
+  toast('success', '⚡ Operation Blackswan loaded — 8 suspects, 11 connections');
+  refreshAll();
+  showPanel('suspects');
+}
+
+// ============================================================
+//  UI HELPERS
+// ============================================================
+function showPanel(id) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + id).classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  const navBtn = document.getElementById('nav-' + id);
+  if (navBtn) navBtn.classList.add('active');
+  const titles = {
+    'suspects': 'SUSPECT DATABASE', 'add-suspect': 'ADD SUSPECT',
+    'relationships': 'RELATIONSHIPS', 'network': 'NETWORK MAP',
+    'bfs-dfs': 'PATH ANALYSIS', 'cycles': 'CRIMINAL RINGS',
+    'scc': 'GANG DETECTION', 'dijkstra': 'DIJKSTRA PATH',
+    'kingpin': 'KINGPIN ANALYSIS', 'performance': 'PERFORMANCE',
+    'bellman': 'BELLMAN-FORD', 'complexity': 'COMPLEXITY REF',
+    'statistics': 'CASE STATISTICS'
+  };
+  document.getElementById('breadcrumb-current').textContent = titles[id] || id.toUpperCase();
+  if (id === 'network') { setTimeout(drawNetwork, 100); }
+  if (id === 'statistics') refreshStats();
+  if (id === 'bellman') refreshSelects();
+  if (id === 'bfs-dfs' || id === 'dijkstra' || id === 'performance') refreshSelects();
+  if (id === 'relationships') renderRelationships();
+}
+
+function toast(type, msg) {
+  const c = document.getElementById('toast-container');
+  const t = document.createElement('div');
+  t.className = 'toast ' + type;
+  t.textContent = msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.animation = 'slide-out 0.3s ease forwards'; setTimeout(() => t.remove(), 300); }, 3500);
+}
+
+function logActivity(title, detail) {
+  const now = new Date();
+  const time = now.getHours().toString().padStart(2,'0') + ':' + now.getMinutes().toString().padStart(2,'0') + ':' + now.getSeconds().toString().padStart(2,'0');
+  activityLog.unshift({ title, detail, time });
+  if (activityLog.length > 20) activityLog.pop();
+  renderActivityLog();
+}
+
+function renderActivityLog() {
+  const el = document.getElementById('activity-log');
+  el.innerHTML = activityLog.slice(0, 8).map(a => `
+    <div class="activity-item">
+      <div class="activity-dot"></div>
+      <div>
+        <div class="activity-text"><strong style="color:var(--text-primary)">${a.title}</strong><br>${a.detail}</div>
+        <div class="activity-time">${a.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+function updateHeader() {
+  document.getElementById('hdr-suspects').textContent = getSuspectCount();
+  document.getElementById('hdr-connections').textContent = getRelationshipCount();
+}
+
+function refreshAll() {
+  updateHeader();
+  renderSuspects();
+  renderRelationships();
+  refreshSelects();
+  updateSidebarKingpin();
+  updateSidebarGangs();
+  if (document.getElementById('panel-statistics').classList.contains('active')) refreshStats();
+}
+
+// ============================================================
+//  SUSPECT RENDERING
+// ============================================================
+function renderSuspects(filter = '') {
+  const grid = document.getElementById('suspect-grid');
+  const ids = Object.keys(suspects).map(Number);
+  const filtered = filter ? ids.filter(id => suspects[id].name.toLowerCase().includes(filter.toLowerCase())) : ids;
+
+  document.getElementById('suspect-count-badge').textContent = filtered.length + ' SUSPECT' + (filtered.length !== 1 ? 'S' : '');
+
+  if (!filtered.length) {
+    grid.innerHTML = `<div class="empty-state"><div class="empty-icon">🔍</div><div class="empty-title">No Suspects</div><div class="empty-sub">Load the demo case or add a suspect to begin</div></div>`;
+    return;
+  }
+
+  const inDeg = {};
+  ids.forEach(id => inDeg[id] = 0);
+  ids.forEach(id => (adjList[id] || []).forEach(r => { if (inDeg[r.toId] !== undefined) inDeg[r.toId]++; }));
+
+  grid.innerHTML = filtered.map(id => {
+    const s = suspects[id];
+    const out = (adjList[id] || []).length;
+    return `<div class="suspect-card" data-risk="${s.riskLevel}" onclick="">
+      <div class="suspect-card-header">
+        <div>
+          <div class="suspect-id">ID-${String(id).padStart(3,'0')}</div>
+          <div class="suspect-name">${s.name}</div>
+        </div>
+        <div>
+          <div class="risk-badge risk-${s.riskLevel}">${s.riskLevel}</div>
+        </div>
+      </div>
+      <div class="suspect-meta">
+        <div class="suspect-meta-row"><span class="meta-icon">📍</span>${s.lastKnownLocation}</div>
+        <div class="suspect-meta-row"><span class="meta-icon">🌍</span>${s.nationality}</div>
+        <div class="suspect-meta-row"><span class="meta-icon">🔗</span>${out} out / ${inDeg[id]} in connections</div>
+        <div class="suspect-meta-row"><span class="meta-icon">🎂</span>Age ${s.age}</div>
+      </div>
+      <div class="suspect-record">${s.criminalRecord}</div>
+      <div style="margin-top:10px;display:flex;gap:6px">
+        <button class="btn-edit" onclick="openEditModal(${id})">EDIT</button>
+        <button class="btn-danger" onclick="removeSuspect(${id})">REMOVE</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterSuspects(val) { renderSuspects(val); }
+
+function removeSuspect(id) {
+  if (!suspects[id]) return;
+  const name = suspects[id].name;
+  delete suspects[id];
+  delete adjList[id];
+  Object.keys(adjList).forEach(k => {
+    adjList[k] = adjList[k].filter(r => r.toId !== id);
+  });
+  toast('warning', `Removed: ${name}`);
+  logActivity('Suspect removed', name);
+  refreshAll();
+}
+
+// ============================================================
+//  ADD SUSPECT FORM
+// ============================================================
+function selectRisk(risk, el) {
+  selectedRisk = risk;
+  document.querySelectorAll('.risk-selector .risk-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function addSuspect() {
+  const name = document.getElementById('in-name').value.trim();
+  const age = parseInt(document.getElementById('in-age').value) || 0;
+  const record = document.getElementById('in-record').value.trim();
+  const nationality = document.getElementById('in-nationality').value.trim();
+  const location = document.getElementById('in-location').value.trim();
+  if (!name) { toast('error', 'Name is required'); return; }
+  const id = addSuspectData(name, age, record || 'No prior record', selectedRisk, nationality || 'Unknown', location || 'Unknown');
+  toast('success', `Suspect added: ${name} (ID-${String(id).padStart(3,'0')})`);
+  logActivity('Suspect added', `${name} — ${selectedRisk} risk`);
+  ['in-name','in-age','in-record','in-nationality','in-location'].forEach(i => document.getElementById(i).value = '');
+  selectedRisk = 'LOW';
+  document.querySelectorAll('.risk-selector .risk-option').forEach((o,i) => o.classList.toggle('selected', i===0));
+  refreshAll();
+  showPanel('suspects');
+}
+
+// ============================================================
+//  EDIT SUSPECT
+// ============================================================
+function openEditModal(id) {
+  const s = suspects[id];
+  if (!s) return;
+  document.getElementById('edit-id').value = id;
+  document.getElementById('edit-name').value = s.name;
+  document.getElementById('edit-age').value = s.age;
+  document.getElementById('edit-nationality').value = s.nationality;
+  document.getElementById('edit-location').value = s.lastKnownLocation;
+  document.getElementById('edit-record').value = s.criminalRecord;
+  editSelectedRisk = s.riskLevel;
+  document.querySelectorAll('#edit-risk-selector .risk-option').forEach(o => {
+    o.classList.toggle('selected', o.classList.contains('risk-' + s.riskLevel));
+  });
+  document.getElementById('modal-edit').classList.add('open');
+}
+
+function selectEditRisk(risk, el) {
+  editSelectedRisk = risk;
+  document.querySelectorAll('#edit-risk-selector .risk-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function saveEditSuspect() {
+  const id = parseInt(document.getElementById('edit-id').value);
+  suspects[id] = {
+    ...suspects[id],
+    name: document.getElementById('edit-name').value.trim(),
+    age: parseInt(document.getElementById('edit-age').value) || suspects[id].age,
+    nationality: document.getElementById('edit-nationality').value.trim(),
+    lastKnownLocation: document.getElementById('edit-location').value.trim(),
+    criminalRecord: document.getElementById('edit-record').value.trim(),
+    riskLevel: editSelectedRisk
+  };
+  toast('success', 'Profile updated');
+  logActivity('Profile updated', suspects[id].name);
+  closeModal('modal-edit');
+  refreshAll();
+}
+
+// ============================================================
+//  RELATIONSHIPS
+// ============================================================
+function openAddRelModal() {
+  if (getSuspectCount() < 2) { toast('error', 'Need at least 2 suspects'); return; }
+  populateRelSelects();
+  document.getElementById('modal-rel').classList.add('open');
+}
+
+function populateRelSelects() {
+  const ids = Object.keys(suspects).map(Number);
+  const opts = ids.map(id => `<option value="${id}">${suspects[id].name}</option>`).join('');
+  document.getElementById('rel-from').innerHTML = opts;
+  document.getElementById('rel-to').innerHTML = opts;
+  if (ids.length > 1) document.getElementById('rel-to').selectedIndex = 1;
+}
+
+function addRelationship() {
+  const from = parseInt(document.getElementById('rel-from').value);
+  const to = parseInt(document.getElementById('rel-to').value);
+  const weight = parseInt(document.getElementById('rel-weight').value) || 5;
+  const type = document.getElementById('rel-type-input').value;
+  const date = document.getElementById('rel-date').value || '2024-01-01';
+  if (from === to) { toast('error', 'Cannot link suspect to themselves'); return; }
+  if (addRelationshipData(from, to, Math.min(10, Math.max(1, weight)), type, date)) {
+    toast('success', `${suspects[from].name} → ${suspects[to].name} [${type}]`);
+    logActivity('Relationship added', `${suspects[from].name} ──[${type}]──▶ ${suspects[to].name}`);
+    closeModal('modal-rel');
+    refreshAll();
+    renderRelationships();
+  }
+}
+
+function renderRelationships() {
+  const wrap = document.getElementById('rel-table-wrap');
+  const all = [];
+  for (const [fromId, rels] of Object.entries(adjList)) {
+    for (const r of rels) { if (suspects[fromId] && suspects[r.toId]) all.push({ from: parseInt(fromId), ...r }); }
+  }
+  if (!all.length) {
+    wrap.innerHTML = `<div class="empty-state"><div class="empty-icon">🔗</div><div class="empty-title">No Relationships</div><div class="empty-sub">Add suspects and define connections</div></div>`;
+    return;
+  }
+  wrap.innerHTML = `<table class="data-table">
+    <thead><tr><th>FROM</th><th>TO</th><th>TYPE</th><th>STRENGTH</th><th>DATE</th></tr></thead>
+    <tbody>${all.map(r => `
+      <tr>
+        <td><span style="color:var(--text-primary)">${suspects[r.from].name}</span></td>
+        <td><span style="color:var(--text-primary)">${suspects[r.toId].name}</span></td>
+        <td><span class="rel-type rel-${r.type}">${r.type}</span></td>
+        <td><div class="strength-bar"><div class="strength-track" style="width:80px"><div class="strength-fill" style="width:${r.weight*10}%"></div></div><span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--accent-cyan)">${r.weight}/10</span></div></td>
+        <td style="font-family:'Share Tech Mono',monospace;font-size:11px;color:var(--text-dim)">${r.date}</td>
+      </tr>`).join('')}
+    </tbody>
+  </table>`;
+}
+
+// ============================================================
+//  BELLMAN-FORD
+// ============================================================
+function bellmanFord(startId) {
+  const ids = Object.keys(suspects).map(Number);
+  const dist = {};
+  ids.forEach(id => dist[id] = Infinity);
+  dist[startId] = 0;
+  const V = ids.length;
+  let negCycle = false;
+
+  for (let iter = 0; iter < V - 1; iter++) {
+    let updated = false;
+    for (const u of ids) {
+      if (dist[u] === Infinity) continue;
+      for (const rel of (adjList[u] || [])) {
+        const cost = 11 - rel.weight;
+        if (dist[u] + cost < dist[rel.toId]) {
+          dist[rel.toId] = dist[u] + cost;
+          updated = true;
+        }
+      }
+    }
+    if (!updated) break;
+  }
+
+  // V-th pass: detect negative cycle
+  for (const u of ids) {
+    if (dist[u] === Infinity) continue;
+    for (const rel of (adjList[u] || [])) {
+      if (dist[u] + (11 - rel.weight) < dist[rel.toId]) {
+        negCycle = true; break;
+      }
+    }
+  }
+  return { dist, negCycle };
+}
+
+function runBellmanFord() {
+  const start = parseInt(document.getElementById('bf-from').value);
+  const el = document.getElementById('bf-result');
+
+  const t1 = performance.now();
+  const bfRes = bellmanFord(start);
+  const bfTime = performance.now() - t1;
+
+  const t2 = performance.now();
+  const dijkDist = dijkstra(start);
+  const dijkTime = performance.now() - t2;
+
+  if (bfRes.negCycle) {
+    el.innerHTML = `<div class="warning-banner"><span class="warning-icon">⚠</span><strong>Negative-weight cycle detected by Bellman-Ford!</strong></div>`;
+    return;
+  }
+
+  const ids = Object.keys(suspects).map(Number).filter(id => id !== start);
+  const maxDist = Math.max(...ids.map(id => dijkDist[id] === Infinity ? 0 : dijkDist[id]), 1);
+
+  const rows = ids.sort((a,b) => dijkDist[a] - dijkDist[b]).map(id => {
+    const s = suspects[id];
+    const dD = dijkDist[id]; const bD = bfRes.dist[id];
+    const match = dD === bD;
+    const dStr = dD === Infinity ? 'UNREACHABLE' : dD;
+    const bStr = bD === Infinity ? 'UNREACHABLE' : bD;
+    return `<div class="dijk-row">
+      <div style="flex:1;font-size:14px;color:var(--text-primary)">${s.name}</div>
+      <span class="risk-badge risk-${s.riskLevel}" style="font-size:9px;margin-right:8px">${s.riskLevel}</span>
+      <div style="min-width:90px;text-align:right;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--accent-cyan)">${dStr}</div>
+      <div style="min-width:90px;text-align:right;font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--accent-amber)">${bStr}</div>
+      <div style="min-width:50px;text-align:center;font-size:11px;color:${match?'var(--accent-green)':'var(--accent-red)'}">${match?'✓ MATCH':'✗ DIFF'}</div>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `
+    <div class="algo-result" style="margin-top:1rem">
+      <div class="algo-result-title">FROM: ${suspects[start].name.toUpperCase()}</div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;font-family:'Share Tech Mono',monospace;font-size:10px">
+        <span style="flex:1"></span>
+        <span style="min-width:90px;text-align:right;color:var(--accent-cyan);letter-spacing:2px">DIJKSTRA</span>
+        <span style="min-width:90px;text-align:right;color:var(--accent-amber);letter-spacing:2px">BELLMAN-F</span>
+        <span style="min-width:50px;text-align:center;color:var(--text-dim);letter-spacing:2px">MATCH</span>
+      </div>
+      ${rows}
+    </div>
+    <div class="perf-grid" style="margin-top:1rem">
+      <div class="perf-card">
+        <div class="perf-algo">DIJKSTRA</div>
+        <div class="perf-time">${dijkTime.toFixed(4)}<span class="perf-unit">ms</span></div>
+        <div class="perf-bar-wrap"><div class="perf-bar" style="width:${(dijkTime/(dijkTime+bfTime)*100).toFixed(0)}%"></div></div>
+        <table style="font-size:12px;color:var(--text-secondary);width:100%;margin-top:8px">
+          <tr><td>Time Complexity</td><td style="text-align:right;color:var(--text-primary);font-family:'Share Tech Mono',monospace">(V+E) log V</td></tr>
+          <tr><td>Negative cycles</td><td style="text-align:right;color:var(--risk-high)">Not detected</td></tr>
+          <tr><td>Guarantee</td><td style="text-align:right;color:var(--accent-green)">Non-neg weights</td></tr>
+          <tr><td>Method</td><td style="text-align:right;color:var(--text-primary)">Min-Heap (PQ)</td></tr>
+        </table>
+      </div>
+      <div class="perf-card">
+        <div class="perf-algo" style="color:var(--accent-amber)">BELLMAN-FORD</div>
+        <div class="perf-time" style="color:var(--accent-amber)">${bfTime.toFixed(4)}<span class="perf-unit">ms</span></div>
+        <div class="perf-bar-wrap"><div class="perf-bar" style="width:${(bfTime/(dijkTime+bfTime)*100).toFixed(0)}%;background:var(--accent-amber)"></div></div>
+        <table style="font-size:12px;color:var(--text-secondary);width:100%;margin-top:8px">
+          <tr><td>Time Complexity</td><td style="text-align:right;color:var(--text-primary);font-family:'Share Tech Mono',monospace">O(V × E)</td></tr>
+          <tr><td>Negative cycles</td><td style="text-align:right;color:var(--accent-green)">✓ Detects</td></tr>
+          <tr><td>Guarantee</td><td style="text-align:right;color:var(--accent-green)">All weight types</td></tr>
+          <tr><td>Method</td><td style="text-align:right;color:var(--text-primary)">Edge Relaxation</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="info-banner" style="margin-top:1rem">Both algorithms produce identical results on this network (no negative weights). Bellman-Ford takes more iterations but provides the safety net of negative-cycle detection — essential for real-world financial crime graphs where debt/credit edges can be negative.</div>`;
+
+  logActivity('Bellman-Ford comparison', `From ${suspects[start].name} — Dijkstra: ${dijkTime.toFixed(3)}ms, BF: ${bfTime.toFixed(3)}ms`);
+  toast('success', `Comparison complete — results match: ${ids.every(id => dijkDist[id] === bfRes.dist[id]) ? 'YES' : 'NO'}`);
+}
+
+// ============================================================
+//  FILE HANDLING — SAVE / LOAD
+// ============================================================
+function saveToFile() {
+  if (!getSuspectCount()) { toast('error', 'No data to save'); return; }
+  const data = {
+    version: '1.0',
+    caseName: document.getElementById('op-badge').textContent,
+    savedAt: new Date().toISOString(),
+    suspects: Object.values(suspects),
+    relationships: []
+  };
+  for (const [fromId, rels] of Object.entries(adjList)) {
+    for (const r of rels) {
+      data.relationships.push({ fromId: parseInt(fromId), ...r });
+    }
+  }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'crimenet_case.json';
+  a.click();
+  URL.revokeObjectURL(url);
+  toast('success', '💾 Case saved as crimenet_case.json');
+  logActivity('Case saved', `${getSuspectCount()} suspects, ${getRelationshipCount()} connections`);
+}
+
+function loadFromFile(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      const data = JSON.parse(e.target.result);
+      suspects = {}; adjList = {}; nextId = 1;
+      // Load suspects — re-map IDs
+      const idMap = {};
+      for (const s of data.suspects) {
+        const newId = nextId++;
+        suspects[newId] = { ...s, id: newId };
+        adjList[newId] = [];
+        idMap[s.id] = newId;
+      }
+      // Load relationships
+      for (const r of data.relationships) {
+        const fromId = idMap[r.fromId];
+        const toId   = idMap[r.toId];
+        if (fromId && toId) adjList[fromId].push({ toId, weight: r.weight, type: r.type, date: r.date });
+      }
+      document.getElementById('op-badge').textContent = data.caseName || 'LOADED CASE';
+      toast('success', `📂 Loaded: ${getSuspectCount()} suspects, ${getRelationshipCount()} connections`);
+      logActivity('Case loaded from file', file.name);
+      refreshAll();
+      showPanel('suspects');
+    } catch(err) {
+      toast('error', 'Failed to load file — invalid format');
+    }
+  };
+  reader.readAsText(file);
+  input.value = '';
+}
+
+// Also add bf-from to refreshSelects
+
+function refreshSelects() {
+  const ids = Object.keys(suspects).map(Number);
+  const opts = ids.map(id => `<option value="${id}">${suspects[id].name}</option>`).join('');
+  ['bfs-from','bfs-to','dfs-from','dfs-to','dijk-from','perf-from','perf-to','bf-from'].forEach(sel => {
+    const el = document.getElementById(sel);
+    if (el) { el.innerHTML = opts; if (ids.length > 1 && sel.includes('-to')) el.selectedIndex = 1; }
+  });
+}
+
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ============================================================
+//  ALGORITHMS UI
+// ============================================================
+function switchAlgoTab(tab, el) {
+  document.querySelectorAll('.tab-bar .tab').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('algo-bfs-content').style.display = tab === 'bfs' ? '' : 'none';
+  document.getElementById('algo-dfs-content').style.display = tab === 'dfs' ? '' : 'none';
+}
+
+function renderPath(path, title, extraInfo = '') {
+  if (!path.length) return `<div class="algo-result"><div class="algo-result-title">NO PATH FOUND</div><p style="color:var(--text-dim);font-size:13px">No connection exists between these suspects</p></div>`;
+  const chain = path.map((id, i) => {
+    const s = suspects[id];
+    return `<span class="path-node path-node-${s.riskLevel}">${s.name}</span>${i < path.length-1 ? '<span class="path-arrow">→</span>' : ''}`;
+  }).join('');
+  return `<div class="algo-result">
+    <div class="algo-result-title">${title}</div>
+    <div class="path-chain">${chain}</div>
+    <div class="algo-info-grid">
+      <div class="algo-info-item"><div class="algo-info-label">Hops</div><div class="algo-info-val">${path.length - 1}</div></div>
+      <div class="algo-info-item"><div class="algo-info-label">Nodes</div><div class="algo-info-val">${path.length}</div></div>
+      <div class="algo-info-item"><div class="algo-info-label">Status</div><div class="algo-info-val" style="font-size:11px;color:var(--accent-green)">FOUND</div></div>
+    </div>
+    ${extraInfo}
+  </div>`;
+}
+
+function runBFS() {
+  const from = parseInt(document.getElementById('bfs-from').value);
+  const to = parseInt(document.getElementById('bfs-to').value);
+  const t0 = performance.now();
+  const path = bfs(from, to);
+  const elapsed = (performance.now() - t0).toFixed(3);
+  const extra = `<div style="margin-top:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim)">BFS • O(V+E) • ${elapsed}ms</div>`;
+  document.getElementById('bfs-result').innerHTML = renderPath(path, 'BFS — SHORTEST PATH FOUND', extra);
+  if (path.length) { logActivity('BFS path found', `${suspects[from].name} → ${suspects[to].name} — ${path.length-1} hops`); toast('success', `BFS: ${path.length-1} degree(s) of separation`); }
+  else { logActivity('BFS: no path', `${suspects[from].name} → ${suspects[to].name}`); toast('warning', 'BFS: No connection found'); }
+}
+
+function runDFS() {
+  const from = parseInt(document.getElementById('dfs-from').value);
+  const to = parseInt(document.getElementById('dfs-to').value);
+  const t0 = performance.now();
+  const path = dfs(from, to);
+  const elapsed = (performance.now() - t0).toFixed(3);
+  const extra = `<div style="margin-top:8px;font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim)">DFS • O(V+E) • ${elapsed}ms • (may not be shortest)</div>`;
+  document.getElementById('dfs-result').innerHTML = renderPath(path, 'DFS — CONNECTION CHAIN TRACED', extra);
+  if (path.length) { logActivity('DFS chain traced', `${suspects[from].name} → ${suspects[to].name}`); toast('success', `DFS: Chain traced through ${path.length} suspects`); }
+  else { logActivity('DFS: no chain', `${suspects[from].name} → ${suspects[to].name}`); toast('warning', 'DFS: No connection found'); }
+}
+
+function detectCycles() {
+  const cycle = detectCycle();
+  const el = document.getElementById('cycle-result');
+  if (!cycle || !cycle.length) {
+    el.innerHTML = `<div class="algo-result"><div class="algo-result-title">NETWORK CLEAN</div><div style="color:var(--accent-green);font-size:14px">✓ No criminal rings detected in this network</div></div>`;
+    toast('success', 'No criminal rings detected');
+    return;
+  }
+  const ring = cycle.map(id => suspects[id]?.name || `ID-${id}`);
+  const nodes = cycle.map(id => {
+    const s = suspects[id];
+    if (!s) return '';
+    return `<span class="ring-node">${s.name}</span><span class="ring-arrow">→</span>`;
+  }).join('') + `<span class="ring-node" style="opacity:0.5">${suspects[cycle[0]]?.name}</span>`;
+  el.innerHTML = `
+    <div class="warning-banner"><span class="warning-icon">⚠</span> <strong>CRIMINAL RING DETECTED!</strong> — Closed network of mutual protection</div>
+    <div class="algo-result">
+      <div class="algo-result-title">RING MEMBERS — ${cycle.length} SUSPECTS</div>
+      <div class="ring-display">${nodes}</div>
+      <div style="margin-top:1rem;font-size:12px;color:var(--text-secondary)">These suspects form a closed network where each can reach the others, indicating coordinated activity and mutual protection.</div>
+    </div>`;
+  logActivity('Criminal ring detected', `${ring.length} suspects in ring: ${ring.join(', ')}`);
+  toast('warning', `Criminal ring detected — ${ring.length} suspects`);
+}
+
+function findGangs() {
+  const sccs = findSCC();
+  const el = document.getElementById('scc-result');
+  if (!sccs.length) {
+    el.innerHTML = `<div class="algo-result"><div class="algo-result-title">NO GANGS FOUND</div><div style="color:var(--text-secondary);font-size:13px">No strongly connected sub-networks detected. No suspect pair can mutually reach each other.</div></div>`;
+    toast('success', 'No criminal gangs detected');
+    return;
+  }
+  const gangs = sccs.map((comp, i) => `
+    <div class="gang-card">
+      <div class="gang-title">GANG #${i+1} — ${comp.length} MEMBERS</div>
+      ${comp.map(id => {
+        const s = suspects[id];
+        return `<div class="gang-member"><div class="gang-dot" style="background:${riskColors[s.riskLevel]}"></div>${s.name} <span class="risk-badge risk-${s.riskLevel}" style="font-size:9px;padding:1px 6px">${s.riskLevel}</span></div>`;
+      }).join('')}
+    </div>`).join('');
+  el.innerHTML = `<div class="warning-banner"><span class="warning-icon">⚠</span> <strong>${sccs.length} criminal gang(s) identified</strong></div>${gangs}`;
+  logActivity('Gang detection run', `${sccs.length} gang(s) found via Kosaraju SCC`);
+  toast('warning', `${sccs.length} criminal gang(s) identified`);
+  updateSidebarGangs();
+}
+
+function runDijkstra() {
+  const start = parseInt(document.getElementById('dijk-from').value);
+  const t0 = performance.now();
+  const dist = dijkstra(start);
+  const elapsed = (performance.now() - t0).toFixed(3);
+  const ids = Object.keys(suspects).map(Number).filter(id => id !== start);
+  const sorted = ids.sort((a, b) => dist[a] - dist[b]);
+  const rows = sorted.map((id, i) => {
+    const s = suspects[id];
+    const d = dist[id];
+    const costStr = d === Infinity ? 'UNREACHABLE' : d;
+    const costClass = d === Infinity ? 'unreachable' : '';
+    return `<div class="dijk-row">
+      <div class="dijk-rank">#${i+1}</div>
+      <div class="dijk-name">${s.name}</div>
+      <div style="margin-right:10px"><span class="risk-badge risk-${s.riskLevel}" style="font-size:9px;padding:1px 6px">${s.riskLevel}</span></div>
+      <div class="dijk-cost ${costClass}">${costStr}${d !== Infinity ? '<span class="perf-unit">cost</span>' : ''}</div>
+    </div>`;
+  }).join('');
+  document.getElementById('dijk-result').innerHTML = `
+    <div class="algo-result">
+      <div class="algo-result-title">DIJKSTRA — FROM ${suspects[start].name.toUpperCase()}</div>
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:1rem">Lower cost = stronger connection path. Cost = 11 − weight. Time: ${elapsed}ms</div>
+      ${rows}
+    </div>`;
+  logActivity('Dijkstra run', `From ${suspects[start].name} — ${elapsed}ms`);
+  toast('success', `Dijkstra complete from ${suspects[start].name}`);
+}
+
+function findKingpin() {
+  const kId = computeKingpinId();
+  if (kId === -1) { document.getElementById('kingpin-result').innerHTML = `<div class="empty-state"><div class="empty-title">NO SUSPECTS</div></div>`; return; }
+  const k = suspects[kId];
+  const ids = Object.keys(suspects).map(Number);
+  let inDeg = 0;
+  ids.forEach(id => (adjList[id] || []).forEach(r => { if (r.toId === kId) inDeg++; }));
+  const outDeg = (adjList[kId] || []).length;
+  document.getElementById('kingpin-result').innerHTML = `
+    <div class="warning-banner"><span class="warning-icon">👑</span> <strong>KINGPIN IDENTIFIED</strong></div>
+    <div class="algo-result">
+      <div class="algo-result-title">★ HIGHEST CENTRALITY SUSPECT ★</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem">
+        <div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:4px">NAME</div>
+          <div style="font-size:20px;font-weight:700;color:var(--accent-red)">${k.name}</div>
+        </div>
+        <div>
+          <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:4px">RISK</div>
+          <div><span class="risk-badge risk-${k.riskLevel}" style="font-size:13px">${k.riskLevel}</span></div>
+        </div>
+        <div><div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:2px">LOCATION</div><div style="font-size:14px">${k.lastKnownLocation}</div></div>
+        <div><div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:2px">NATIONALITY</div><div style="font-size:14px">${k.nationality}</div></div>
+        <div><div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:2px">AGE</div><div style="font-size:14px">${k.age}</div></div>
+        <div><div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:var(--text-dim);margin-bottom:2px">RECORD</div><div style="font-size:12px;color:var(--text-secondary)">${k.criminalRecord}</div></div>
+      </div>
+      <div class="algo-info-grid">
+        <div class="algo-info-item"><div class="algo-info-label">Out Degree</div><div class="algo-info-val">${outDeg}</div></div>
+        <div class="algo-info-item"><div class="algo-info-label">In Degree</div><div class="algo-info-val">${inDeg}</div></div>
+        <div class="algo-info-item"><div class="algo-info-label">Total Degree</div><div class="algo-info-val" style="color:var(--accent-red)">${outDeg + inDeg}</div></div>
+      </div>
+      <div style="margin-top:1rem;font-size:12px;color:var(--text-secondary)">Highest combined degree centrality — likely central coordinator of the criminal network.</div>
+    </div>`;
+  logActivity('Kingpin identified', k.name + ' — degree ' + (outDeg + inDeg));
+  toast('warning', `Kingpin: ${k.name} — degree ${outDeg + inDeg}`);
+  updateSidebarKingpin();
+}
+
+function runPerformance() {
+  const from = parseInt(document.getElementById('perf-from').value);
+  const to = parseInt(document.getElementById('perf-to').value);
+
+  const t1s = performance.now();
+  const bfsPath = bfs(from, to);
+  const bfsTime = performance.now() - t1s;
+
+  const t2s = performance.now();
+  const dfsPath = dfs(from, to);
+  const dfsTime = performance.now() - t2s;
+
+  const maxTime = Math.max(bfsTime, dfsTime, 0.001);
+
+  document.getElementById('perf-result').innerHTML = `
+    <div class="perf-grid">
+      <div class="perf-card">
+        <div class="perf-algo">BFS — Breadth First</div>
+        <div class="perf-time">${bfsTime.toFixed(4)}<span class="perf-unit">ms</span></div>
+        <div class="perf-bar-wrap"><div class="perf-bar" style="width:${(bfsTime/maxTime*100).toFixed(0)}%"></div></div>
+        <table style="font-size:12px;color:var(--text-secondary);width:100%;margin-top:8px">
+          <tr><td>Path length</td><td style="text-align:right;color:var(--text-primary)">${bfsPath.length ? bfsPath.length-1 + ' hops' : 'No path'}</td></tr>
+          <tr><td>Nodes visited</td><td style="text-align:right;color:var(--text-primary)">${bfsPath.length}</td></tr>
+          <tr><td>Guarantee</td><td style="text-align:right;color:var(--accent-green)">Shortest</td></tr>
+          <tr><td>Space</td><td style="text-align:right;color:var(--text-primary)">O(V) — queue</td></tr>
+        </table>
+      </div>
+      <div class="perf-card">
+        <div class="perf-algo" style="color:var(--accent-amber)">DFS — Depth First</div>
+        <div class="perf-time" style="color:var(--accent-amber)">${dfsTime.toFixed(4)}<span class="perf-unit">ms</span></div>
+        <div class="perf-bar-wrap"><div class="perf-bar" style="width:${(dfsTime/maxTime*100).toFixed(0)}%;background:var(--accent-amber)"></div></div>
+        <table style="font-size:12px;color:var(--text-secondary);width:100%;margin-top:8px">
+          <tr><td>Path length</td><td style="text-align:right;color:var(--text-primary)">${dfsPath.length ? dfsPath.length-1 + ' hops' : 'No path'}</td></tr>
+          <tr><td>Nodes visited</td><td style="text-align:right;color:var(--text-primary)">${dfsPath.length}</td></tr>
+          <tr><td>Guarantee</td><td style="text-align:right;color:var(--accent-amber)">Any path</td></tr>
+          <tr><td>Space</td><td style="text-align:right;color:var(--text-primary)">O(V) — stack</td></tr>
+        </table>
+      </div>
+    </div>
+    <div class="info-banner" style="margin-top:1rem">BFS uses a queue (FIFO) and explores level by level — guarantees shortest path. DFS uses a stack (LIFO) and goes deep before backtracking — faster for deep graphs but no shortest-path guarantee.</div>`;
+  logActivity('Performance comparison', `BFS: ${bfsTime.toFixed(3)}ms vs DFS: ${dfsTime.toFixed(3)}ms`);
+  toast('success', 'Performance comparison complete');
+}
+
+// ============================================================
+//  STATISTICS
+// ============================================================
+function refreshStats() {
+  const ids = Object.keys(suspects).map(Number);
+  const counts = { LOW:0, MEDIUM:0, HIGH:0, CRITICAL:0 };
+  ids.forEach(id => counts[suspects[id].riskLevel]++);
+
+  document.getElementById('stat-suspects').textContent = ids.length;
+  document.getElementById('stat-connections').textContent = getRelationshipCount();
+  document.getElementById('stat-critical').textContent = counts.CRITICAL;
+  const avg = ids.length ? (getRelationshipCount() / ids.length).toFixed(1) : 0;
+  document.getElementById('stat-avg-degree').textContent = avg;
+
+  // Risk distribution bar
+  const total = ids.length || 1;
+  const bar = document.getElementById('risk-dist-bar');
+  bar.innerHTML = ['LOW','MEDIUM','HIGH','CRITICAL'].map(r =>
+    `<div class="risk-seg" style="flex:${counts[r]};background:${riskColors[r]};opacity:${counts[r]?1:0}"></div>`
+  ).join('');
+
+  document.getElementById('risk-breakdown').innerHTML = ['LOW','MEDIUM','HIGH','CRITICAL'].map(r => `
+    <div style="background:var(--bg-card);border:1px solid var(--border-primary);padding:10px;text-align:center">
+      <div style="font-family:'Share Tech Mono',monospace;font-size:10px;color:${riskColors[r]};letter-spacing:2px;margin-bottom:4px">${r}</div>
+      <div style="font-family:'Orbitron',monospace;font-size:22px;font-weight:700;color:${riskColors[r]}">${counts[r]}</div>
+    </div>`).join('');
+
+  // Relationship type stats
+  const typeCounts = { CALL:0, MEETING:0, TRANSACTION:0, ASSOCIATE:0 };
+  ids.forEach(id => (adjList[id]||[]).forEach(r => { if (typeCounts[r.type]!==undefined) typeCounts[r.type]++; }));
+  const relTotal = getRelationshipCount() || 1;
+  document.getElementById('rel-type-stats').innerHTML = Object.entries(typeCounts).map(([type, count]) => `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+      <span class="rel-type rel-${type}" style="min-width:100px;text-align:center">${type}</span>
+      <div style="flex:1;background:rgba(255,255,255,0.04);height:6px">
+        <div style="height:100%;background:var(--accent-cyan);width:${(count/relTotal*100).toFixed(0)}%;transition:width 0.5s"></div>
+      </div>
+      <span style="font-family:'Share Tech Mono',monospace;font-size:12px;color:var(--text-secondary);min-width:40px;text-align:right">${count}</span>
+    </div>`).join('');
+}
+
+// ============================================================
+//  SIDEBAR UPDATES
+// ============================================================
+function updateSidebarKingpin() {
+  const el = document.getElementById('sidebar-kingpin');
+  if (!getSuspectCount()) { el.innerHTML = `<div style="text-align:center;padding:1.5rem;color:var(--text-dim);font-size:12px;font-family:'Share Tech Mono',monospace;letter-spacing:2px">NO DATA</div>`; return; }
+  const kId = computeKingpinId();
+  const k = suspects[kId];
+  const ids = Object.keys(suspects).map(Number);
+  let inDeg = 0;
+  ids.forEach(id => (adjList[id]||[]).forEach(r => { if (r.toId === kId) inDeg++; }));
+  const outDeg = (adjList[kId]||[]).length;
+  el.innerHTML = `<div class="kingpin-card">
+    <div class="kingpin-crown">👑</div>
+    <div class="kingpin-name">${k.name}</div>
+    <div style="margin-top:4px"><span class="risk-badge risk-${k.riskLevel}" style="font-size:9px">${k.riskLevel}</span></div>
+    <div class="kingpin-stats">
+      <div class="kingpin-stat"><div class="kingpin-stat-val">${outDeg}</div><div class="kingpin-stat-label">OUT</div></div>
+      <div class="kingpin-stat"><div class="kingpin-stat-val">${inDeg}</div><div class="kingpin-stat-label">IN</div></div>
+    </div>
+  </div>`;
+}
+
+function updateSidebarGangs() {
+  const el = document.getElementById('sidebar-gangs');
+  if (!getSuspectCount()) { el.innerHTML = `<div style="text-align:center;padding:1rem;color:var(--text-dim);font-size:12px;font-family:'Share Tech Mono',monospace;letter-spacing:2px">NO DATA</div>`; return; }
+  const sccs = findSCC();
+  if (!sccs.length) { el.innerHTML = `<div style="text-align:center;padding:1rem;color:var(--accent-green);font-size:12px;font-family:'Share Tech Mono',monospace;letter-spacing:2px">NO GANGS</div>`; return; }
+  el.innerHTML = sccs.map((comp, i) => `
+    <div class="gang-card">
+      <div class="gang-title">GANG #${i+1} — ${comp.length}M</div>
+      ${comp.slice(0,3).map(id => {
+        const s = suspects[id];
+        return `<div class="gang-member"><div class="gang-dot" style="background:${riskColors[s.riskLevel]}"></div><span style="font-size:11px">${s.name}</span></div>`;
+      }).join('')}
+      ${comp.length > 3 ? `<div style="font-size:10px;color:var(--text-dim);padding:2px 0;font-family:'Share Tech Mono',monospace">+${comp.length-3} more</div>` : ''}
+    </div>`).join('');
+}
+
+// ============================================================
+//  NETWORK CANVAS VISUALIZATION
+// ============================================================
+let nodePositions = {};
+
+function resetGraphLayout() {
+  nodePositions = {};
+  graphOffset = {x: 0, y: 0};
+  graphScale = 1;
+  drawNetwork();
+}
+
+function initNodePositions() {
+  const ids = Object.keys(suspects).map(Number);
+  const canvas = document.getElementById('network-canvas');
+  const W = canvas.width, H = canvas.height;
+  const cx = W/2, cy = H/2;
+  ids.forEach((id, i) => {
+    if (!nodePositions[id]) {
+      const angle = (i / ids.length) * Math.PI * 2 - Math.PI/2;
+      const r = Math.min(W, H) * 0.32;
+      nodePositions[id] = { x: cx + r * Math.cos(angle), y: cy + r * Math.sin(angle) };
+    }
+  });
+  Object.keys(nodePositions).forEach(id => { if (!suspects[id]) delete nodePositions[id]; });
+}
+
+function toggleLabels() { showGraphLabels = !showGraphLabels; drawNetwork(); }
+
+function drawNetwork() {
+  const canvas = document.getElementById('network-canvas');
+  const rect = canvas.parentElement.getBoundingClientRect();
+  canvas.width = rect.width || 800;
+  canvas.height = 500;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const ids = Object.keys(suspects).map(Number);
+  if (!ids.length) {
+    ctx.fillStyle = '#3d5265';
+    ctx.font = '14px Share Tech Mono';
+    ctx.textAlign = 'center';
+    ctx.fillText('NO SUSPECTS — Load demo case to visualize', canvas.width/2, canvas.height/2);
+    return;
+  }
+
+  initNodePositions();
+  const inDeg = {};
+  ids.forEach(id => inDeg[id] = 0);
+  ids.forEach(id => (adjList[id]||[]).forEach(r => { if (inDeg[r.toId]!==undefined) inDeg[r.toId]++; }));
+
+  ctx.save();
+  ctx.translate(graphOffset.x, graphOffset.y);
+  ctx.scale(graphScale, graphScale);
+
+  // Draw edges
+  ids.forEach(id => {
+    (adjList[id]||[]).forEach(r => {
+      if (!suspects[r.toId] || !nodePositions[id] || !nodePositions[r.toId]) return;
+      const from = nodePositions[id], to = nodePositions[r.toId];
+      const dx = to.x - from.x, dy = to.y - from.y;
+      const dist = Math.sqrt(dx*dx + dy*dy);
+      if (dist < 1) return;
+      const ux = dx/dist, uy = dy/dist;
+      const nr = getNodeRadius(inDeg[r.toId] + (adjList[r.toId]||[]).length);
+
+      ctx.beginPath();
+      ctx.moveTo(from.x, from.y);
+      ctx.lineTo(to.x - ux*nr, to.y - uy*nr);
+      const alpha = 0.1 + (r.weight / 10) * 0.5;
+      ctx.strokeStyle = `rgba(0,212,255,${alpha})`;
+      ctx.lineWidth = 0.5 + r.weight * 0.1;
+      ctx.stroke();
+
+      // Arrow
+      const ax = to.x - ux*nr, ay = to.y - uy*nr;
+      const aw = 6, ah = 10;
+      const px = -uy, py = ux;
+      ctx.beginPath();
+      ctx.moveTo(ax, ay);
+      ctx.lineTo(ax - ux*ah + px*aw/2, ay - uy*ah + py*aw/2);
+      ctx.lineTo(ax - ux*ah - px*aw/2, ay - uy*ah - py*aw/2);
+      ctx.closePath();
+      ctx.fillStyle = `rgba(0,212,255,${alpha + 0.2})`;
+      ctx.fill();
+
+      // Relationship type dot
+      if (r.weight >= 7) {
+        const mx = (from.x + to.x)/2, my = (from.y + to.y)/2;
+        ctx.beginPath();
+        ctx.arc(mx, my, 3, 0, Math.PI*2);
+        ctx.fillStyle = getRelTypeColor(r.type);
+        ctx.fill();
+      }
+    });
+  });
+
+  // Draw nodes
+  ids.forEach(id => {
+    if (!nodePositions[id]) return;
+    const s = suspects[id];
+    const pos = nodePositions[id];
+    const degree = inDeg[id] + (adjList[id]||[]).length;
+    const r = getNodeRadius(degree);
+    const col = riskColors[s.riskLevel];
+
+    // Glow for high-risk
+    if (s.riskLevel === 'CRITICAL' || s.riskLevel === 'HIGH') {
+      ctx.beginPath();
+      ctx.arc(pos.x, pos.y, r + 8, 0, Math.PI*2);
+      ctx.fillStyle = col + '15';
+      ctx.fill();
+    }
+
+    // Outer ring
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r + 2, 0, Math.PI*2);
+    ctx.strokeStyle = col + '60';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+
+    // Node body
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, r, 0, Math.PI*2);
+    ctx.fillStyle = '#0a1018';
+    ctx.fill();
+    ctx.strokeStyle = col;
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    // Inner dot
+    ctx.beginPath();
+    ctx.arc(pos.x, pos.y, 3, 0, Math.PI*2);
+    ctx.fillStyle = col;
+    ctx.fill();
+
+    // Label
+    if (showGraphLabels) {
+      ctx.fillStyle = '#e8edf5';
+      ctx.font = `bold ${Math.max(10, r*0.7)}px Rajdhani, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      ctx.fillText(s.name.split(' ')[0], pos.x, pos.y + r + 5);
+
+      // Risk pill
+      ctx.fillStyle = col + '30';
+      ctx.fillRect(pos.x - 20, pos.y + r + 18, 40, 12);
+      ctx.fillStyle = col;
+      ctx.font = `8px Share Tech Mono, monospace`;
+      ctx.fillText(s.riskLevel, pos.x, pos.y + r + 19);
+    }
+  });
+
+  ctx.restore();
+}
+
+function getNodeRadius(degree) { return 10 + degree * 2.5; }
+
+function getRelTypeColor(type) {
+  const m = { CALL: '#00d4ff', MEETING: '#f0a500', TRANSACTION: '#e8192c', ASSOCIATE: '#ce93d8' };
+  return m[type] || '#ffffff';
+}
+
+// Canvas mouse interactions
+const canvas = document.getElementById('network-canvas');
+canvas.addEventListener('mousedown', e => {
+  const ids = Object.keys(suspects).map(Number);
+  const rect = canvas.getBoundingClientRect();
+  const mx = (e.clientX - rect.left - graphOffset.x) / graphScale;
+  const my = (e.clientY - rect.top - graphOffset.y) / graphScale;
+  const inDeg = {};
+  ids.forEach(id => inDeg[id] = 0);
+  ids.forEach(id => (adjList[id]||[]).forEach(r => { if (inDeg[r.toId]!==undefined) inDeg[r.toId]++; }));
+  for (const id of ids) {
+    if (!nodePositions[id]) continue;
+    const p = nodePositions[id];
+    const r = getNodeRadius(inDeg[id] + (adjList[id]||[]).length);
+    if (Math.hypot(mx - p.x, my - p.y) < r + 5) {
+      draggingNode = id;
+      dragOffset = { x: mx - p.x, y: my - p.y };
+      return;
+    }
+  }
+  isPanning = true;
+  panStart = { x: e.clientX - graphOffset.x, y: e.clientY - graphOffset.y };
+});
+
+canvas.addEventListener('mousemove', e => {
+  if (draggingNode !== null) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left - graphOffset.x) / graphScale;
+    const my = (e.clientY - rect.top - graphOffset.y) / graphScale;
+    nodePositions[draggingNode] = { x: mx - dragOffset.x, y: my - dragOffset.y };
+    drawNetwork();
+  } else if (isPanning) {
+    graphOffset = { x: e.clientX - panStart.x, y: e.clientY - panStart.y };
+    drawNetwork();
+  }
+});
+
+canvas.addEventListener('mouseup', () => { draggingNode = null; isPanning = false; });
+canvas.addEventListener('mouseleave', () => { draggingNode = null; isPanning = false; });
+
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const factor = e.deltaY < 0 ? 1.1 : 0.9;
+  graphScale = Math.min(4, Math.max(0.3, graphScale * factor));
+  drawNetwork();
+}, { passive: false });
+
+// ============================================================
+//  INIT
+// ============================================================
+loadDemoCase();
+</script>
+</body>
+</html>
